@@ -101,7 +101,7 @@ class Shell:
         self.cwd = COMPANY
         self.env: dict[str, str] = {
             "HOME": HOME, "USER": "founder", "SHELL": "/bin/bash", "PWD": COMPANY,
-            "OLDPWD": COMPANY, "PATH": "/usr/local/bin:/usr/bin:/bin", "HOSTNAME": "startup",
+            "OLDPWD": COMPANY, "PATH": "/opt/founders-sim/bin:/usr/bin:/bin", "HOSTNAME": "startup",
             "EDITOR": "nano", "AGENT_MODEL": "fast",
         }
         self.exported = set(self.env)

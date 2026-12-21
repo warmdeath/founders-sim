@@ -241,11 +241,23 @@ To get the newest version of the game later, run `git pull` inside the folder.
 | `videos` | hand-picked videos and interactive pages (`videos safe`, `videos pipe`) |
 | `growth` | where customers come from and why they leave |
 | `next` | end the week |
-| `notebook`, `glossary` | everything you have learned / the whole curriculum |
+| `notebook`, `glossary` | everything you have learned / the whole curriculum, with a progress bar per subject (`glossary agents` shows one) |
+| `challenges` | puzzles from your mentor: combine shell commands, or judge an AI agent's work |
 | `quit` | save and leave (the game also autosaves every week) |
 | Tab | complete a command, path or name; press again for a menu |
 | ↑ / Ctrl+R | previous commands / search your history |
 | → | accept the grey suggestion |
+
+You train three subjects at the same time, and every lesson, mission and challenge says which one:
+
+| Label | What it is | Does it work outside the game? |
+|---|---|---|
+| **TERMINAL** | real bash: `ls`, `grep`, pipes, scripts | Yes, the same on any Linux computer |
+| **AGENTS** | agentic engineering: writing specs, reviewing and testing what AI agents do | The habits yes; the commands (`agent`, `review`) belong to the game |
+| **STARTUP** | customers, money, investors | The knowledge yes; the commands (`pitch`, `price`) belong to the game |
+
+Not sure whether a command is real? `which pitch` shows a game folder (`/opt/founders-sim/bin`), and the end of
+`man pitch` says what you would do in real life.
 
 A run is one company, 60–72 weeks, roughly 3–5 hours. You win by becoming **profitable**, closing a
 **priced funding round**, or being **acquired**. You lose by running out of **cash** or **energy**.
@@ -289,7 +301,7 @@ The app has the same company in four workspaces:
 | **Company** | dashboard and charts, the three ways to win, customers and pricing, the sales pipeline, investors, term sheets, cap table, loans, team, inbox |
 | **Agents** | the roadmap, a spec editor with `spec check`, running agents, their reports and test logs, review and merge, workflow upgrades |
 | **Terminal** | the real simulated shell over the same company folder |
-| **Learn** | the Founder's map (the real journey of a solo founder, and where you are), the tutor, practice quiz, shell challenges, the Founder's Notebook and the whole curriculum. Two more pages: **Concept lab** (18 playable animations) and **Videos** |
+| **Learn** | the Founder's map (the real journey of a solo founder, and where you are), the tutor, your progress in the three subjects, practice quiz, challenges, the Founder's Notebook and the whole curriculum. Two more pages: **Concept lab** (18 playable animations) and **Videos** |
 
 Every button runs a real shell command, and the app shows you which one ("You ran `interview maria`"),
 so the terminal keeps teaching you while you click. Terminal and web share one save: you can switch

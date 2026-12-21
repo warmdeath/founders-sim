@@ -1155,6 +1155,11 @@ BUILTINS = {"cd", "pwd", "echo", "export", "unset", "alias", "unalias", "history
             "source", ".", "type", "test", "[", "true", "false", "help", "printf"}
 
 
+def _program_path(cmd, name: str) -> str:
+    """Game commands live in their own folder, so `which` shows they are not part of Linux."""
+    return f"{'/usr/bin' if cmd.kind == 'bash' else '/opt/founders-sim/bin'}/{name}"
+
+
 def cmd_which(ctx: Ctx):
     code = 0
     for name in ctx.args:
@@ -1168,11 +1173,11 @@ def cmd_which(ctx: Ctx):
             elif name in BUILTINS:
                 ctx.line(f"{name} is a shell builtin")
             else:
-                ctx.line(f"{name} is {'/usr/bin' if cmd.kind == 'bash' else '/usr/local/bin'}/{name}")
+                ctx.line(f"{name} is {_program_path(cmd, name)}")
         elif cmd is None or name in BUILTINS - {"echo", "pwd", "test", "[", "true", "false", "printf"}:
             code = 1
         else:
-            ctx.line(f"{'/usr/bin' if cmd.kind == 'bash' else '/usr/local/bin'}/{name}")
+            ctx.line(_program_path(cmd, name))
     return code
 
 

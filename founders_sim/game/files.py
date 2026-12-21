@@ -54,6 +54,9 @@ FUNDING AND DEBT
 - An acquisition has one buyer, three weeks of due diligence, and is paid in cash.
 
 THE SHELL
+- Two kinds of commands live here. Real ones (ls, grep, sed...) work on any Linux computer. Game commands
+  (pitch, agent, next...) exist only here: `which pitch` shows /opt/founders-sim/bin, and the last part of
+  `man pitch` says what you would do in real life.
 - Real bash syntax for what is implemented. Not implemented: while/case/functions, $((arithmetic)),
   here-documents, job control (&), sed/awk beyond the basics, and real programs like git or python.
 - `nano` here is a simple editor; real nano saves with Ctrl+O and exits with Ctrl+X.

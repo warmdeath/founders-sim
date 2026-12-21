@@ -36,6 +36,16 @@ function btn(label, cmd, opts = {}) {
 }
 const fileBtn = (label, path, cls = "ghost small") => `<button class="${cls}" data-file="${esc(path)}">${label}</button>`;
 const pill = (text, kind = "") => `<span class="pill ${kind}">${esc(text)}</span>`;
+/* the three subjects: the label always carries the word, never only the colour (see learn/subjects.py) */
+const SUBJECT_LABEL = { terminal: "TERMINAL", agents: "AGENTS", startup: "STARTUP" };
+const subjectTag = (k) => k ? `<span class="subject s-${k}">${SUBJECT_LABEL[k]}</span>` : "";
+/* "real bash" or "game command" for the line that was just run */
+function commandKind(line) {
+  const name = (line || "").trim().split(/\s+/)[0], games = (ui.state && ui.state.game_commands) || {};
+  if (!name || name.startsWith("(")) return "";
+  if (name in games) return `${subjectTag(games[name])} a command of this game, not of Linux`;
+  return `${subjectTag("terminal")} real bash: works on any Linux computer`;
+}
 const barHtml = (frac, kind = "") => `<div class="bar ${kind}"><i style="width:${Math.max(0, Math.min(100, frac * 100)).toFixed(0)}%"></i></div>`;
 
 /* ------------------------------------------------------------------ running commands */
@@ -82,6 +92,7 @@ async function answer(value) {
 
 function showResult(line, html, append = false) {
   $("#drawer-cmd").textContent = line;
+  $("#drawer-kind").innerHTML = commandKind(line);
   const out = $("#drawer-out");
   const before = out.scrollHeight;
   out.innerHTML = append ? out.innerHTML + html : html;
@@ -142,13 +153,13 @@ function renderGuide(s) {
     const first = m.how.split("→")[0].split("   ")[0].trim();
     const shellish = /^(pwd|ls|cat|cd|grep|mv|next|metrics|notebook|price|interview|idea|spec|agent|review|merge|deck|pitch|launch|ads|content|growth)\b/.test(first) && !first.includes("<");
     const tryBtn = shellish ? `<button class="small" data-try="${esc(first)}">Type <code>${esc(first)}</code> in the terminal</button>` : "";
-    html = `<div class="guide"><div class="icon">🎯</div><div><b>Mission ${m.n}/${m.of}: ${esc(m.title)}</b><div>${esc(m.why)}</div>
+    html = `<div class="guide"><div class="icon">🎯</div><div>${subjectTag(m.subject)} <b>Mission ${m.n}/${m.of}: ${esc(m.title)}</b><div>${esc(m.why)}</div>
       <div class="how">Try: ${esc(m.how)}</div>${tryBtn ? `<div style="margin-top:6px">${tryBtn}</div>` : ""}</div></div>`;
   } else if (tip) {
-    html = `<div class="guide"><div class="icon">🧭</div><div><b>Tutor</b><div>${esc(tip)}</div></div></div>`;
+    html = `<div class="guide"><div class="icon">🧭</div><div>${subjectTag(tip.subject)} <b>Tutor</b><div>${esc(tip.text)}</div></div></div>`;
   }
   $("#guide").innerHTML = ui.tab === "terminal" ? "" : html;
-  $("#term-mission").innerHTML = m ? `🎯 <b>Mission ${m.n}: ${esc(m.title)}</b> - try: <code>${esc(m.how)}</code>` : "";
+  $("#term-mission").innerHTML = m ? `🎯 ${subjectTag(m.subject)} <b>Mission ${m.n}: ${esc(m.title)}</b> - try: <code>${esc(m.how)}</code>` : "";
 }
 
 /* ------------------------------------------------------------------ COMPANY */
@@ -415,31 +426,38 @@ async function renderLearnPath(s, subs) {
   closeLab();
   if (!ui.glossary) ui.glossary = await api("/api/glossary");
   const gl = ui.glossary, p = s.profile;
-  const tips = s.guide.tips.map((t) => `<li>${esc(t)}</li>`).join("");
+  const tips = s.guide.tips.map((t) => `<li>${subjectTag(t.subject)} ${esc(t.text)}</li>`).join("");
   const nl = s.guide.next_lesson;
-  const tutor = `<div class="card"><h2>Tutor</h2>${s.guide.mission ? `<p><b>Mission ${s.guide.mission.n}: ${esc(s.guide.mission.title)}</b><br>${esc(s.guide.mission.why)}</p><p><code>${esc(s.guide.mission.how)}</code></p>` : ""}
-    ${tips ? `<ul>${tips}</ul>` : ""}${nl ? `<p><b>Next shell skill:</b> ${esc(nl.title)}<br><button class="small" data-try="${esc(nl.try)}">Try <code>${esc(nl.try)}</code> in the terminal</button></p>` : ""}</div>`;
-  const chal = s.challenges.map((c) => `<div class="list-item"><b>${c.id} · ${esc(c.title)}</b> ${c.state === "done" ? pill("solved", "good") : ""}<div class="small">${esc(c.text)}</div>
+  const tutor = `<div class="card"><h2>Tutor</h2>${s.guide.mission ? `<p>${subjectTag(s.guide.mission.subject)} <b>Mission ${s.guide.mission.n}: ${esc(s.guide.mission.title)}</b><br>${esc(s.guide.mission.why)}</p><p><code>${esc(s.guide.mission.how)}</code></p>` : ""}
+    ${tips ? `<ul>${tips}</ul>` : ""}${nl ? `<p>${subjectTag("terminal")} <b>Next shell skill:</b> ${esc(nl.title)}<br><button class="small" data-try="${esc(nl.try)}">Try <code>${esc(nl.try)}</code> in the terminal</button></p>` : ""}</div>`;
+  const chal = s.challenges.map((c) => `<div class="list-item">${subjectTag(c.subject)} <b>${c.id} · ${esc(c.title)}</b> ${c.state === "done" ? pill("solved", "good") : ""}<div class="small">${esc(c.text)}</div>
       ${c.state === "open" ? `<div class="row" style="margin-top:6px">${c.needs_value ? `<input id="in-${c.id}" placeholder="your answer"> <button class="small" data-cmdtpl="answer ${c.id} {in-${c.id}}">Answer</button>` : btn("Check my work", `answer ${c.id}`, { cls: "small" })}
       <button class="ghost small" data-tab="terminal">Open terminal</button></div>` : ""}</div>`).join("");
   const practice = `<div class="card"><div class="card-head"><h2>Practice</h2>${btn("Quiz with your advisor (1h)", "quiz", { cls: "small" })}</div>
     <p class="small muted">Three questions on terms you haven't mastered yet. A term counts as mastered after two right answers.</p>
-    <h3>Shell challenges</h3>${chal || '<p class="empty small">Your mentor sends one every few weeks.</p>'}</div>`;
-  const notebook = s.notebook.slice().reverse().map((n) => `<button class="chip met ${n.status}" data-nb="${n.key}">${esc(n.name)}</button>`).join("");
+    <h3>Challenges</h3>${chal || '<p class="empty small">Your mentor sends one every few weeks.</p>'}</div>`;
+  const nbChip = (n) => `<button class="chip met ${n.status}" data-nb="${n.key}">${esc(n.name)}</button>`;
+  const notebook = Object.keys(SUBJECT_LABEL).map((k) => {
+    const mine = s.notebook.filter((n) => n.subject === k).reverse();
+    return mine.length ? `<div class="nbgroup">${subjectTag(k)} <span class="small muted">${mine.length}</span><div class="chips">${mine.map(nbChip).join("")}</div></div>` : "";
+  }).join("");
   const reader = ui.nbKey ? `<pre class="plain" id="nb-reader" style="margin-top:10px">${linkify(ui.nbText)}</pre>` : "";
   const nbCard = `<div class="card"><div class="card-head"><h2>Founder's Notebook</h2><span class="small muted">${s.notebook.length} entries this run · also files in ~/company/notebook</span></div>
-    <div class="chips">${notebook || '<span class="empty">Empty so far.</span>'}</div>${reader}</div>`;
+    ${notebook || '<span class="empty">Empty so far.</span>'}${reader}</div>`;
   const tiers = gl.tiers.map((t) => {
     const mastered = t.terms.filter((x) => x.status === "mastered").length;
-    return `<div class="list-item"><div class="spread"><b>Stage ${t.tier}: ${esc(t.title)}</b><span class="small">${mastered}/${t.terms.length} mastered</span></div>${barHtml(mastered / t.terms.length, "good")}
+    return `<div class="list-item"><div class="spread"><span>${subjectTag(t.subject)} <b>Stage ${t.tier}: ${esc(t.title)}</b></span><span class="small">${mastered}/${t.terms.length} mastered</span></div>${barHtml(mastered / t.terms.length, "good")}
       <div class="chips" style="margin-top:6px">${t.terms.map((x) => `<span class="chip ${x.status} ${x.met ? "met" : ""}" ${x.met ? `data-nb="${x.id}"` : ""} title="${SHELF[x.shelf]}">${esc(x.name)}${x.shelf === "rules" ? " §" : x.shelf === "practice" ? " ~" : ""}</span>`).join("")}</div></div>`;
   }).join("");
   const lessons = gl.lessons.map((l) => `<span class="chip ${l.status} ${l.met ? "met" : ""}" ${l.met ? `data-nb="sh_${l.id}"` : ""} title="${esc(l.level_title)}">${esc(l.id)}</span>`).join("");
-  const map = `<div class="card"><div class="card-head"><h2>Curriculum</h2><span class="small">${p.mastered}/${p.terms} terms · ${p.bash_mastered}/${p.bash} shell skills mastered</span></div>
+  const bars = Object.entries(p.subjects).map(([k, x]) => `<div class="subjectbar s-${k}">${subjectTag(k)}<div class="bar"><i style="width:${(100 * x.mastered / x.total).toFixed(0)}%"></i></div><span class="small">${x.mastered}/${x.total}</span></div>
+    <div class="small muted subjectabout">${esc(s.subjects[k].about)}</div>`).join("");
+  const map = `<div class="card"><div class="card-head"><h2>Your three subjects</h2><span class="small muted">mastered, over all runs</span></div>${bars}</div>
+    <div class="card"><div class="card-head"><h2>Curriculum</h2><span class="small">${p.mastered}/${p.terms} terms · ${p.bash_mastered}/${p.bash} shell skills mastered</span></div>
     <p class="small"><span class="chip mastered">mastered</span> <span class="chip practiced">practiced</span> <span class="chip seen">seen</span> <span class="chip unseen">not met yet</span></p>
     <p class="small muted">Unmarked terms are principles: true in any year, learn them once. <b>~</b> current practice: the problem is permanent, tools change. <b>§</b> law &amp; numbers: dated - re-check before acting.</p>
-    ${tiers}<h3 style="margin-top:12px">Shell skills</h3><div class="chips">${lessons}</div></div>`;
-  $("#view-learn").innerHTML = `<div class="subtabs">${subs}</div>${renderMap(s)}<div class="grid g2"><div class="stack">${tutor}${practice}${nbCard}</div><div>${map}</div></div>`;
+    ${tiers}<h3 style="margin-top:12px">${subjectTag("terminal")} Shell skills</h3><div class="chips">${lessons}</div></div>`;
+  $("#view-learn").innerHTML = `<div class="subtabs">${subs}</div>${renderMap(s)}<div class="grid g2"><div class="stack">${tutor}${practice}${nbCard}</div><div class="stack">${map}</div></div>`;
 }
 
 /* The Founder's map: the real-world journey, with "you are here" from the game state */
@@ -450,7 +468,7 @@ function renderMap(s) {
       <span class="n">${i < mp.here ? "✔" : i + 1}</span><span>${esc(p.title.replace(/^\d+\. /, ""))}</span></button>`).join("");
   const p = mp.phases[ui.mapOpen];
   const list = (xs) => `<ul>${xs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
-  const cross = Object.entries(p.crossing).map(([k, v]) => `<div class="cross"><b>${k}</b><span>${esc(v)}</span></div>`).join("");
+  const cross = Object.entries(p.crossing).map(([k, v]) => `<div class="cross">${subjectTag(k)}<span>${esc(v)}</span></div>`).join("");
   const src = p.sources.length ? `<details><summary class="small">Sources (checked ${esc(mp.checked)})</summary><ul class="small">${p.sources.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a> <span class="muted">[${x.kind}]</span></li>`).join("")}</ul></details>` : "";
   const terms = p.terms.map((t) => { const met = s.notebook.find((n) => n.key === t); return met ? `<button class="chip met ${met.status}" data-nb="${t}">${esc(met.name)}</button>` : `<span class="chip unseen" title="unlocks when the situation arises in the game">${esc(t.replace(/_/g, " "))}</span>`; }).join("");
   return `<div class="card founder-map"><div class="card-head"><h2>The Founder's map</h2><span class="small muted">the real journey of a solo founder · Italy/EU · checked ${esc(mp.checked)} · terminal: <code>map</code></span></div>

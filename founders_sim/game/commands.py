@@ -9,6 +9,8 @@ commands, so they can be piped and redirected too:
 """
 from __future__ import annotations
 
+import textwrap
+
 from rich.console import Group
 from rich.table import Table
 from rich.text import Text
@@ -18,6 +20,7 @@ from ..shell.interpreter import Ctx, Shell
 from ..learn import notebook, missions, situations
 from ..learn.terms import TERMS
 from ..learn.bash_lessons import LESSONS
+from ..learn.subjects import SUBJECTS, manual_section, tag
 from .state import STAGES
 from .scenarios import scenario_of, shown_ideas
 from .session import Session, money
@@ -838,7 +841,10 @@ def cmd_notebook(ctx: Ctx):
 
 
 def cmd_glossary(ctx: Ctx):
-    ctx.show(notebook.glossary(S(ctx)))
+    only = ctx.args[0].lower() if ctx.args else ""
+    if only and only not in SUBJECTS:
+        return usage(ctx, f"glossary [{'|'.join(SUBJECTS)}]")
+    ctx.show(notebook.glossary(S(ctx), only))
 
 
 def cmd_tutor(ctx: Ctx):
@@ -873,23 +879,25 @@ def cmd_help(ctx: Ctx):
         ctx.args = ctx.args[:1]
         return sh.commands["man"].fn(ctx)
     groups = [
-        ("Overview", ["status", "goals", "map", "metrics", "dash", "next", "rest", "crunch", "inbox", "reply"]),
-        ("Customers", ["idea", "interview", "growth", "price", "ads", "content", "launch", "outbound", "sales"]),
-        ("Product & agents", ["spec", "agent", "review", "merge", "fix", "refactor", "upgrade"]),
-        ("Money & people", ["deck", "network", "pitch", "ts", "captable", "waterfall", "loan", "mna", "hire", "fire"]),
-        ("Learning", ["tutor", "notebook", "glossary", "lab", "videos", "quiz", "challenges", "answer", "man", "help"]),
-        ("Game", ["save", "quit"]),
+        ("Overview", "startup", ["status", "goals", "map", "metrics", "dash", "next", "rest", "crunch", "inbox", "reply"]),
+        ("Customers", "startup", ["idea", "interview", "growth", "price", "ads", "content", "launch", "outbound", "sales"]),
+        ("Product & agents", "agents", ["spec", "agent", "review", "merge", "fix", "refactor", "upgrade"]),
+        ("Money & people", "startup", ["deck", "network", "pitch", "ts", "captable", "waterfall", "loan", "mna", "hire", "fire"]),
+        ("Learning", "", ["tutor", "notebook", "glossary", "lab", "videos", "quiz", "challenges", "answer", "help"]),
+        ("Game", "", ["save", "quit"]),
     ]
     t = Table.grid(padding=(0, 2))
     t.add_column(style="bold"); t.add_column()
-    for title, names in groups:
-        t.add_row(f"[title]{title}[/title]", "")
+    for title, subject, names in groups:
+        t.add_row(f"[title]{title}[/title]", tag(subject))
         for name in names:
             if name in sh.commands:
                 t.add_row(f"  [cmd]{name}[/cmd]", sh.commands[name].summary)
+    ctx.show(Text("Game commands - they exist only in Founder's Sim. `man <command>` says what you would do in real life.\n", style="dim"))
     ctx.show(t)
+    ctx.show(Text.from_markup(f"\n[title]Real shell commands[/title] {tag('terminal')}"))
     bash = sorted({c.name for c in sh.commands.values() if c.kind == "bash" and len(c.name) > 1})
-    ctx.show(Text("\nReal shell commands that work here:\n  " + " ".join(bash)
+    ctx.show(Text("  These work the same in any Linux terminal:\n  " + " ".join(bash)
                   + "\n\nDetails for any command: man <command>   ·   What to learn next: tutor"
                     "\nAliases: st=status m=metrics nb=notebook gl=glossary cap=captable todo=tutor", style="dim"))
 
@@ -972,7 +980,9 @@ GAME_MAN = {
     "reply": ("reply - answer a decision email", "reply inbox/<file>", "Opens the choices for an email that needs a decision."),
     "notebook": ("notebook - the Founder's Notebook", "notebook | notebook <term> | notebook search <text>   (alias: nb)",
                  "Everything you've been taught in this run. Entries are also files in ~/company/notebook."),
-    "glossary": ("glossary - curriculum map", "glossary   (alias: gl)", "All terms by stage, coloured by mastery across all your runs."),
+    "glossary": ("glossary - curriculum map", "glossary [terminal|agents|startup]   (alias: gl)",
+                 "Your progress in each of the three subjects, then every term by stage, coloured by mastery across all your "
+                 "runs. Name a subject to see only that one."),
     "lab": ("lab - concept labs: guess, then see the idea move", "lab | lab <name or term> [your guess]",
             "18 small animations for ideas that are easier to see than to read: the leaky bucket (churn), the runway, "
             "dilution, the exit waterfall, the agentic loop, prompt injection, pipes, chmod... `lab churn` finds the lab "
@@ -981,11 +991,13 @@ GAME_MAN = {
     "videos": ("videos - hand-picked videos and interactive pages", "videos | videos <term or word>",
                "Links to people who explain an idea better than text can, sorted by topic: `videos safe`, `videos pipe`, "
                "`videos interactive`. Pipe it: `videos | grep -i git`."),
-    "tutor": ("tutor - what to learn next", "tutor   (alias: todo)", "Suggests the next shell skill, the most urgent company issue and vocabulary to practise."),
+    "tutor": ("tutor - what to learn next", "tutor   (alias: todo)", "What to do next in each subject: a shell skill (TERMINAL), your agents (AGENTS) and the company (STARTUP), "
+              "with vocabulary to practise."),
     "quiz": ("quiz - practise vocabulary", "quiz", "1 hour of office hours with your advisor: three questions on terms you haven't mastered."),
-    "challenges": ("challenges - shell puzzles", "challenges", "Lists shell challenges from your mentor."),
-    "answer": ("answer - answer a shell challenge", "answer <id> <answer>", "Example: answer c1 7"),
-    "help": ("help - list all commands", "help [command]", "Lists game commands by group and the real shell commands available. `help <command>` is the same as `man <command>`."),
+    "challenges": ("challenges - puzzles from your mentor", "challenges",
+                   "Lists your mentor's challenges: shell puzzles (c1, c2...) and judging an agent's work (a1, a2...)."),
+    "answer": ("answer - answer a challenge", "answer <id> <answer>", "Example: answer c1 7"),
+    "help": ("help - list all commands", "help [command]", "Lists game commands by group and subject, and the real shell commands available. `help <command>` is the same as `man <command>`."),
     "dash": ("dash - full-screen dashboard", "dash", "Live company dashboard. Press q to return to the shell."),
     "save": ("save - save the game", "save", "Writes the run to ~/.founders_sim/save.json on your real disk. The game also autosaves every week. "
              "If sync is set up (README: 'Playing on two computers'), it is also pushed to your other computer."),
@@ -995,7 +1007,10 @@ GAME_MAN = {
 
 def _man_text(name: str) -> str:
     title, synopsis, description = GAME_MAN[name]
-    return f"NAME\n       {title}\n\nSYNOPSIS\n       {synopsis}\n\nDESCRIPTION\n       {description}"
+    page = f"NAME\n       {title}\n\nSYNOPSIS\n       {synopsis}\n\nDESCRIPTION\n       {description}\n\n{manual_section(name)}"
+    # long paragraphs are wrapped at 78 columns, as the real man does
+    return "\n".join(textwrap.fill(line, 78, subsequent_indent=" " * 7, break_on_hyphens=False) if len(line) > 78 else line
+                     for line in page.splitlines())
 
 
 # ----------------------------------------------------------- tab completion
@@ -1016,6 +1031,7 @@ def _complete_table(s: Session) -> dict:
         "loan": lambda: ["apply"] + [o.key for o in g.loan_offers.values() if o.status == "open"],
         "mna": lambda: ["explore", "show", "negotiate", "accept", "decline"],
         "map": lambda: ["1", "2", "3", "4", "5", "6", "7", "sources"],
+        "glossary": lambda: list(SUBJECTS),
         "lab": lambda: list(LABS), "videos": lambda: sorted({t for v in VIDEOS.values() for t in v.terms + v.lessons}),
         "idea": lambda: ["pick"],
         "spec": lambda: ["new", "check"] + [f.key for f in g.features.values() if f.known and not f.shipped],

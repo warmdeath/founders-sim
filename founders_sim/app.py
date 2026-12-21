@@ -23,6 +23,7 @@ from .shell.coreutils import register_coreutils
 from .learn.profile import Profile, data_dir
 from .learn import missions, notebook
 from .learn.terms import TERMS
+from .learn.subjects import SUBJECTS, tag
 from .game import files, debrief, engine
 from .game.commands import register_game_commands, GAME_MAN, _man_text
 from .game.scenarios import SCENARIOS, new_game
@@ -120,8 +121,10 @@ def intro(s: Session) -> None:
         io.print("[warn]This run steers you toward:[/warn] "
                  + "; ".join(debrief.TOPICS[t][0] for t in g.focus if t in debrief.TOPICS))
     if g.guided:
-        io.print("This is a simulated [bold]bash[/bold] shell. The commands are real - what you learn here works in any "
-                 "Linux terminal. Nothing you type can touch your real computer.\n"
+        io.print("This is a simulated [bold]bash[/bold] shell. Nothing you type can touch your real computer.\n"
+                 "You train three skills at once, and every lesson says which one:\n"
+                 + "".join(f"  {tag(k)} - {x.about}\n" for k, x in SUBJECTS.items()) +
+                 "Commands like `ls` and `grep` are real; commands like `pitch` exist only in this game (`man pitch` says so).\n"
                  "[dim]Tab completes · ↑ recalls · Ctrl+R searches history · → accepts the grey suggestion · "
                  "`help` lists commands · `quit` saves and exits[/dim]")
         io.print(missions.mission_panel(s))

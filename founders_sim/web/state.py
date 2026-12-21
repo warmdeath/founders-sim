@@ -15,6 +15,7 @@ from ..game.state import STAGES
 from ..learn import missions
 from ..learn.bash_lessons import LESSONS, LEVELS
 from ..learn.terms import TERMS, TIERS
+from ..learn.subjects import COMMANDS, SUBJECTS, of_entry, of_term
 
 
 def _spec_path(s, key: str) -> str | None:
@@ -60,9 +61,10 @@ def snapshot(s, runner) -> dict:
     mission = None
     if g.guided and g.mission < len(missions.MISSIONS):
         ms = missions.MISSIONS[g.mission]
-        mission = {"n": g.mission + 1, "of": len(missions.MISSIONS), "title": ms.title, "why": ms.why, "how": ms.how}
+        mission = {"n": g.mission + 1, "of": len(missions.MISSIONS), "title": ms.title, "why": ms.why, "how": ms.how,
+                   "subject": ms.subject}
     nxt = missions.next_bash_lesson(s)
-    out["guide"] = {"mission": mission, "tips": missions.strategy_tips(s)[:4],
+    out["guide"] = {"mission": mission, "tips": [{"subject": k, "text": tip} for k, tip in missions.strategy_tips(s)[:4]],
                     "next_lesson": {"id": nxt, "title": LESSONS[nxt].title, "try": LESSONS[nxt].try_it} if nxt else None}
 
     # ---------------------------------------------------------- customers
@@ -125,14 +127,17 @@ def snapshot(s, runner) -> dict:
                       "open": (e.kind == "decision" and not e.done and e.ref != "offer")
                       or (e.kind == "challenge" and g.challenges.get(e.ref) == "open")}
                      for e in reversed(g.emails)]
-    out["challenges"] = [{"id": cid, "title": missions.BY_ID[cid].title, "text": missions.BY_ID[cid].text,
+    out["challenges"] = [{"id": cid, "subject": missions.BY_ID[cid].subject, "title": missions.BY_ID[cid].title, "text": missions.BY_ID[cid].text,
                           "state": st, "needs_value": "Then: answer" not in missions.BY_ID[cid].text}
                          for cid, st in g.challenges.items()]
     out["notebook"] = [{"key": k, "name": LESSONS[k[3:]].title if k.startswith("sh_") else TERMS[k].name,
-                        "kind": "shell" if k.startswith("sh_") else TERMS[k].category,
+                        "subject": of_entry(k),
                         "status": p.bash_status(k[3:]) if k.startswith("sh_") else p.term_status(k)}
                        for k in g.notebook]
     out["profile"] = p.counts()
+    out["subjects"] = {k: {"label": x.label, "about": x.about} for k, x in SUBJECTS.items()}
+    # which commands belong to the game (name or alias -> subject); every other command is real bash
+    out["game_commands"] = {n: COMMANDS[c.name][0] for n, c in s.shell.commands.items() if c.kind == "game"} if s.shell else {}
     from ..learn import founder_map
     from ..learn.sources import SOURCES, CHECKED
     out["map"] = {"here": founder_map.current_phase(g), "checked": CHECKED,
@@ -149,6 +154,7 @@ def glossary(s) -> dict:
     p = s.profile
     return {
         "tiers": [{"tier": t, "title": title,
+                   "subject": next(of_term(x) for x in TERMS.values() if x.tier == t),
                    "terms": [{"id": x.id, "name": x.name, "status": p.term_status(x.id), "met": x.id in s.game.notebook,
                               "shelf": x.shelf}
                              for x in TERMS.values() if x.tier == t]} for t, title in TIERS.items()],

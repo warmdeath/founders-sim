@@ -35,7 +35,7 @@ Non-negotiables from the spec:
 pip install -r requirements.txt
 python3 -m founders_sim            # play (continues a save)
 python3 -m founders_sim --new --seed 3
-python3 -m pytest                  # 95 tests, about 5 seconds
+python3 -m pytest                  # 103 tests, about 5 seconds
 python3 -m founders_sim --web      # browser UI on http://localhost:8765
 ```
 
@@ -65,6 +65,8 @@ founders_sim/
     founder_map.py    the Founder's map: 7 real-world phases, Italy/EU, with 'you are here' (`map`)
     media.py          watch & play: text of the 18 concept labs + 35 checked video/interactive links (data)
     bash_lessons.py   the bash curriculum: 38 lessons + man pages (data)
+    subjects.py       the three subjects (TERMINAL / AGENTS / STARTUP): labels, colours, and every game command's
+                      subject + real-life equivalent
     notebook.py       unlocking terms/lessons, notebook and glossary screens
     profile.py        persistent learner profile (mastery across runs)
     missions.py       run-1 tutorial missions, `tutor`, shell challenges
@@ -130,7 +132,10 @@ for files just read, and advances tutorial missions.
   `ScriptedIO` (or a pseudo-terminal) and read the output.
 - New bash command → implement in `coreutils.py` with real flags and error messages, add a `Lesson`
   (or an `EXTRA_MAN` entry) and a test in `tests/test_shell.py`.
-- New game command → function in `commands.py`, entry in `GAME_MAN`, row in `register_game_commands`,
+- Subjects: one game, three labelled skills. Only `learn/subjects.py` decides what belongs where; screens call `tag()`.
+  Always show the word, never colour alone. Real bash output stays authentic: never add labels to `man grep` or `which ls`.
+  Agent challenges (a1...) use their own files in `agents/practice/` and never touch the player's runs.
+- New game command → function in `commands.py`, entry in `GAME_MAN`, entry in `subjects.COMMANDS` (a test enforces it), row in `register_game_commands`,
   completion entry in `_complete_table` if it takes entities.
 - Balance changes: re-run the bots (see `tests/helpers.py::Bot`). Current results (REVIEW.md section 6):
   careless bot (skill 0.3) always loses; mid bot (0.75) wins week ~26-36 at level 1, ~37-46 at level 3,
