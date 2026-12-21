@@ -13,6 +13,7 @@ from rich.text import Text
 
 from .terms import TERMS, TIERS, ORDER, Term
 from .bash_lessons import LESSONS, LEVELS, Lesson
+from .media import labs_for, media_text
 
 STATUS_MARK = {"mastered": "[good]●[/good]", "practiced": "[warn]◐[/warn]", "seen": "○", "unseen": "[dim]·[/dim]"}
 
@@ -34,12 +35,42 @@ def term_text(s, term: Term) -> str:
     """Plain-text notebook entry (this is what lands in the file)."""
     related = ", ".join(TERMS[r].name for r in term.related if r in TERMS)
     return (f"# {term.name}\n\n"
-            f"Category: {term.category} | Curriculum stage {term.tier}: {TIERS[term.tier]}\n\n"
+            f"Category: {term.category} | Curriculum stage {term.tier}: {TIERS[term.tier]}\n"
+            f"LASTS: {shelf_text(term)}\n\n"
             f"WHAT IT IS\n{term.definition}\n\n"
             f"WHY IT MATTERS\n{term.why}\n\n"
             f"IN YOUR COMPANY (week {s.game.week})\n{example_for(s, term)}\n\n"
-            + (f"GO DEEPER\n{term.deeper}\n\n" if term.deeper else "") +
+            + (f"GO DEEPER\n{term.deeper}\n\n" if term.deeper else "")
+            + media_text(term.id)
+            + sources_text(term) +
             f"RELATED: {related or '-'}\n")
+
+
+SHELF_LABEL = {"principle": "principle", "practice": "current practice", "rules": "law & numbers"}
+
+
+def shelf_text(term: Term) -> str:
+    """How long this entry stays true - so the learner knows what is
+    bedrock (learn it once) and what is a dated snapshot (re-check it)."""
+    if term.shelf == "rules":
+        return (f"law and numbers - the idea lasts, but rates, thresholds and deadlines change. Checked "
+                f"{term.checked}; check the official source again before acting on it.")
+    if term.shelf == "practice":
+        return (f"current practice - the problem it solves is permanent; the tools, names and features change "
+                f"fast (checked {term.checked or 'recently'}).")
+    if term.sources:
+        return (f"a principle - true in any year and any country. The numbers under GO DEEPER are a dated "
+                f"snapshot (checked {term.checked}).")
+    return "a principle - true in any year and any country. Learn it once."
+
+
+def sources_text(term: Term) -> str:
+    """'SOURCES (checked ...)' block for researched entries."""
+    if not term.sources:
+        return ""
+    from .sources import SOURCES
+    lines = [f"  - {SOURCES[i].title} [{SOURCES[i].kind}]\n    {SOURCES[i].url}" for i in term.sources]
+    return f"SOURCES (checked {term.checked})\n" + "\n".join(lines) + "\n\n"
 
 
 def lesson_text(lesson: Lesson) -> str:
@@ -49,7 +80,8 @@ def lesson_text(lesson: Lesson) -> str:
             f"WHAT IT DOES\n{lesson.what}\n\n"
             f"EXAMPLES\n{examples}\n\n"
             f"WORKING WITH AGENTS\n{lesson.tip}\n\n"
-            f"TRY IT\n  $ {lesson.try_it}\n")
+            f"TRY IT\n  $ {lesson.try_it}\n"
+            + (f"\n{media_text('sh_' + lesson.id).rstrip()}\n" if media_text("sh_" + lesson.id) else ""))
 
 
 def _write_entry(s, key: str, text: str) -> None:
@@ -94,6 +126,8 @@ def learn(s, term_id: str, silent: bool = False) -> bool:
     related = [TERMS[r].name for r in term.related if r in TERMS][:4]
     if term.deeper:
         body.append(f"\n\nMore depth (benchmarks, common mistakes): nb {term_id}", style="dim")
+    if labs_for(term_id):
+        body.append(f"\nSee it move: lab {labs_for(term_id)[0].id}", style="dim")
     if related:
         body.append("\nRelated: " + ", ".join(related), style="dim")
     title = f"📓 New concept: {term.name}" if known_before == "unseen" else f"📓 Again: {term.name}"
@@ -185,7 +219,9 @@ def glossary(s):
         f"[title]Curriculum progress[/title]  {bar}  {done}/{counts['terms']} terms mastered, "
         f"{counts['practiced']} practiced, {counts['seen']} seen   ·   shell: "
         f"{counts['bash_mastered']}/{counts['bash']} mastered\n"
-        f"[good]●[/good] mastered (used/answered correctly twice)   [warn]◐[/warn] practiced   ○ seen   [dim]· not met yet[/dim]\n"))
+        f"[good]●[/good] mastered (used/answered correctly twice)   [warn]◐[/warn] practiced   ○ seen   [dim]· not met yet[/dim]\n"
+        f"Unmarked terms are principles that hold in any year.  [dim]~[/dim] current practice (tools change)   "
+        f"[dim]§[/dim] law & numbers (re-check before acting)\n"))
     for tier, title in TIERS.items():
         terms = [t for t in TERMS.values() if t.tier == tier]
         mastered = sum(p.term_status(t.id) == "mastered" for t in terms)
@@ -194,7 +230,8 @@ def glossary(s):
             status = p.term_status(t.id)
             in_run = t.id in s.game.notebook
             name = t.name if status != "unseen" or in_run else f"[dim]{t.name}[/dim]"
-            cells.append(f"{STATUS_MARK[status]} {name}")
+            mark = {"rules": " [dim]§[/dim]", "practice": " [dim]~[/dim]"}.get(t.shelf, "")
+            cells.append(f"{STATUS_MARK[status]} {name}{mark}")
         grid = Table.grid(padding=(0, 3))
         for _ in range(3):
             grid.add_column()

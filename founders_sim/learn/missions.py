@@ -56,7 +56,7 @@ MISSIONS = [
             "section (replace the TODO lines), and get it to 60+ points.",
             "cat product/roadmap.md   →   spec new <key>   →   nano product/specs/<key>.md   →   spec check product/specs/<key>.md",
             lambda s: s.game.flag("best_spec") >= 60),
-    Mission("Put your agents to work", "Start an agent on your spec. It costs compute dollars and a couple of hours.",
+    Mission("Put your agents to work", "Start an agent on your spec. It costs compute money and a couple of hours.",
             "agent run product/specs/<key>.md", lambda s: s.game.flag("runs") >= 1),
     Mission("Don't trust - verify", "The agent says it's done. Check the evidence yourself, then review.",
             "cat agents/runs/run_001/report.md   →   grep -c FAIL agents/runs/run_001/tests.log   →   review run_001",

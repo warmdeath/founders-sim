@@ -78,7 +78,7 @@ def test_profile_survives_save_and_load():
 
 
 def test_quiz_number_parsing_and_grading():
-    assert quiz.parse_number("$12.5k") == 12500
+    assert quiz.parse_number("€12.5k") == 12500
     assert quiz.parse_number("8%") == 8
     assert quiz.parse_number("1.2m") == 1_200_000
     assert quiz.parse_number("7 months") == 7
@@ -110,8 +110,9 @@ def test_every_term_has_a_situation_that_unlocks_it():
     import glob
     import re
     from founders_sim.learn.situations import SITUATIONS
+    data_files = ("terms.py", "research.py", "sources.py", "media.py")      # these mention every term; they unlock none
     source = "".join(open(f).read() for f in glob.glob("founders_sim/**/*.py", recursive=True)
-                     if not f.endswith("terms.py"))
+                     if not f.endswith(data_files))
     reachable = set(SITUATIONS) & set(TERMS)
     reachable |= {word for word in re.findall(r'"([a-z_]+)"', source) if word in TERMS}
     grew = True
@@ -153,7 +154,8 @@ def test_deeper_notes_appear_in_the_notebook_file():
     s = make_session()
     s.learn("churn")
     out = run(s, "cat notebook/*churn.md", "nb churn")
-    assert "GO DEEPER" in out and "enterprise SaaS" in out
+    assert "GO DEEPER" in out and "enterprise" in out
+    assert "SOURCES (checked" in out and "https://" in out
 
 
 def test_number_questions_are_really_number_questions():
@@ -165,4 +167,87 @@ def test_number_questions_are_really_number_questions():
     out = run(s)  # noqa: F841
     s.io.answers = ["no idea"]
     quiz.ask(s, quiz.calc_questions(s)[0])
-    assert "The answer: $" in s.io.output()
+    assert "The answer: €" in s.io.output()
+
+
+def test_every_source_is_valid_and_every_researched_entry_cites_one():
+    from founders_sim.learn import research, founder_map
+    from founders_sim.learn.sources import SOURCES
+    assert research.check() == []
+    for src in SOURCES.values():
+        assert src.url.startswith("https://") and src.kind in ("official", "report", "guide")
+    for phase in founder_map.PHASES:
+        assert all(s in SOURCES for s in phase.sources), phase.key
+        assert set(phase.crossing) == {"startup", "agents", "terminal"}, phase.key
+        assert all(t in TERMS for t in phase.terms), phase.key
+    cited = [t for t in TERMS.values() if t.sources]
+    assert len(cited) >= 40 and all(t.checked for t in cited)
+
+
+def test_founder_map_follows_the_run():
+    from founders_sim.learn.founder_map import current_phase
+    s = make_session()
+    g = s.game
+    out = run(s, "map")
+    assert "▶ 1. Find a problem worth solving   <- you are here" in out
+    run(s, "interview maria luca sofia", "idea pick 1")
+    assert current_phase(g) == 1
+    g.features["flashcards"].progress, g.features["flashcards"].quality = 1.0, 0.9
+    g.runs.append(object())  # any run counts as "started building"
+    assert current_phase(g) == 3
+    out = run(s, "map 5", "map sources | grep -c https")
+    assert "ITALY & EU" in out and "WHERE THE THREE SKILLS MEET" in out and "Smart&Start" in out
+    assert int(out.strip().splitlines()[-1]) >= 40
+
+
+def test_italian_terms_unlock_with_the_first_customers():
+    s = make_session()
+    g = s.game
+    g.idea = 0
+    g.features["flashcards"].progress, g.features["flashcards"].quality = 1.0, 0.9
+    g.customers = 12
+    run(s, *["next"] * 8)                   # at most two situation terms a week: they arrive as a drip
+    assert {"partita_iva", "gdpr", "iva_vat"} <= set(g.notebook)
+    out = run(s, "nb partita_iva", "growth")
+    assert "5% substitute tax" in out and "SOURCES (checked" in out and "benchmark:" in out
+    assert "€" in run(s, "status") and "$" not in run(s, "goals")
+
+
+def test_every_entry_says_how_long_it_stays_true():
+    """Fundamentals vs snapshots: each notebook entry has a LASTS line, and
+    every law/tax entry is dated and sourced."""
+    from founders_sim.learn import research
+    assert not research.check()
+    s = make_session()
+    for term in TERMS.values():
+        assert term.shelf in ("principle", "practice", "rules"), term.id
+        assert "LASTS: " in notebook.term_text(s, term)
+        if term.shelf == "rules":
+            assert term.sources and term.checked, term.id
+    assert "Learn it once" in notebook.term_text(s, TERMS["cash"])
+    assert "check the official source again" in notebook.term_text(s, TERMS["srl"])
+    assert "tools, names and features change" in notebook.term_text(s, TERMS["mcp"])
+
+
+def test_fundamental_facts_stay_correct():
+    """Facts a re-check found wrong once; keep them from coming back."""
+    srl = TERMS["srl"].definition
+    assert "EUR 1" in srl and "minimum capital is EUR 10,000" not in srl     # SRL from EUR 1 since 2013
+    assert "X/(100+X)" in TERMS["pricing"].deeper                            # price-rise break-even
+    assert "46%" in TERMS["churn"].why                                       # monthly churn compounds
+    assert "current liabilities" in TERMS["working_capital"].definition
+    assert "charge none" in TERMS["iva_vat"].definition                      # forfettari: no VAT
+    assert "reverse charge" in TERMS["iva_vat"].deeper
+    assert "2031" in TERMS["investor_tax_incentive"].definition
+    assert "TAEG" in TERMS["interest"].why
+    text = " ".join(t.definition + t.why + t.example + t.deeper for t in TERMS.values()).lower()
+    assert "dollar" not in text                                              # euro first
+
+
+def test_pivot_teaches_sunk_cost():
+    s = make_session()
+    run(s, "interview 4")
+    run(s, "idea pick 1")
+    s.game.hours = 50
+    run(s, "idea pick 2")
+    assert "sunk_cost" in s.game.notebook

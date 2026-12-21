@@ -238,12 +238,12 @@ def example_vars(g: Game) -> dict:
         "company": g.company, "cash": money(g.cash), "burn": money(m["burn"]),
         "gross_burn": money(m["gross_burn"]), "runway": fmt_runway(m), "mrr": money(m["mrr"]),
         "arr": money(m["arr"]), "customers": f"{m['customers']:.0f}", "price": f"{g.price:g}",
-        "price_unit": sc.price_unit, "arpu": money(m["arpu"]) if m["arpu"] >= 20 else f"${m['arpu']:.2f}",
+        "price_unit": sc.price_unit, "arpu": money(m["arpu"]) if m["arpu"] >= 20 else f"€{m['arpu']:.2f}",
         "cac": money(m["cac"]) if m["cac"] else "n/a (no paid acquisition yet)",
         "ltv": money(m["ltv"]), "ltv_cac": f"{m['ltv_cac']:.1f}" if m["cac"] else "n/a",
         "churn": f"{m['churn'] * 100:.1f}%", "retention": f"{(1 - m['churn']) * 100:.1f}%",
         "lifetime": f"{1 / max(m['churn'], 0.001):.0f}", "margin": f"{m['margin'] * 100:.0f}%",
-        "cogs": f"${m['cogs_pc']:.2f}", "revenue_month": money(m["revenue_month"]),
+        "cogs": f"€{m['cogs_pc']:.2f}", "revenue_month": money(m["revenue_month"]),
         "costs_month": money(m["costs_month"]), "profit_month": money(m["profit_month"]),
         "growth": f"{m['growth'] * 100:+.0f}%", "fit": f"{m['fit']:.0f}", "moat": f"{m['moat'] * 100:.0f}/100",
         "tam_d": money(sc.tam[1]), "sam_d": money(sc.sam[1]), "som_d": money(sc.som[1]),
@@ -310,7 +310,7 @@ def goals_lines(g: Game) -> list[str]:
         f"  Now: {money(best_round) if best_round else 'none'}.",
         f"3. Acquisition: sell the company with at least {money(t['exit_payout'])} reaching you after the waterfall."
         f"  (An acquihire is a soft landing, not a win.)",
-        f"Lose: cash below $0, or energy at 0.  Time: week {g.week} of {g.max_weeks}.",
+        f"Lose: cash below €0, or energy at 0.  Time: week {g.week} of {g.max_weeks}.",
     ]
 
 
@@ -361,8 +361,8 @@ def advance_week(s: Session) -> list[str]:
     # covenant: term loans require a minimum cash balance
     if any(l.kind == "term" for l in g.loans) and g.cash < 3000 and g.cash >= 0:
         g.cash -= 400
-        lines.append("[bad]Covenant breach:[/bad] cash fell below the $3,000 minimum in your term loan. "
-                     "The bank charged a $400 penalty.")
+        lines.append("[bad]Covenant breach:[/bad] cash fell below the €3,000 minimum in your term loan. "
+                     "The bank charged a €400 penalty.")
         s.learn("covenant")
         g.bump("covenant_breaches")
 

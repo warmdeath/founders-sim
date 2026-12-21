@@ -6,20 +6,27 @@ playtest found, what was fixed, and what is still open - check it before changin
 
 ## Goal
 
-A terminal game that teaches an 18-year-old solo founder three things at once: real bash, agentic-AI
+A terminal (and browser) game that teaches an 18-year-old Italian solo founder three things at once: real bash, agentic-AI
 working practices, and the vocabulary of startups / VC / corporate finance. **Learning tool first, game
 second.** The player controls everything through a simulated bash shell over a virtual filesystem.
 
 Non-negotiables from the spec:
 
 - The shell is the interface. No numbered menus as the main UI (arrow-key lists only for dialogue choices).
+  The web UI (`--web`) is a second front end over the same engine: every button sends a real shell
+  command line and the UI shows it, so the shell stays the source of truth. Never add game logic in JS. (The concept labs
+  are the one exception to "no maths in JS": they are teaching toys that never read or change game state,
+  beyond copying a few numbers from the snapshot.)
 - Implemented bash commands must match real bash: syntax, flags, error text.
 - Sandboxed: commands touch only the virtual filesystem. The only real files are in `~/.founders_sim/`
   (profile, save, history), overridable with `FOUNDERS_SIM_HOME`. The one real program the game runs is
-  `git`, from `sync.py`, only inside that folder and only if the player set up sync.
+  `git`, from `sync.py`, only inside that folder and only if the player set up sync. `--web` serves on
+  127.0.0.1 only and (on WSL) runs `explorer.exe <url>` to open the page.
 - Every mechanic teaches its real-world concept the first time it appears and stores it in the Notebook.
   Never a wall of definitions (max two concept panels per command; the rest become one-line notes).
-- Concepts must be accurate; simplifications are stated (in code comments and `REVIEW.md`).
+- Concepts must be accurate and current; simplifications are stated (in code comments, `REVIEW.md` and the
+  in-game `notebook/000_what_is_simplified.md`). Researched facts cite sources (`learn/sources.py`) with a
+  checked month. Italy/EU first, amounts in euro; US VC terms are kept and mapped to Italian practice.
 - Runs build on each other through the persistent learner profile.
 
 ## Run and test
@@ -28,7 +35,8 @@ Non-negotiables from the spec:
 pip install -r requirements.txt
 python3 -m founders_sim            # play (continues a save)
 python3 -m founders_sim --new --seed 3
-python3 -m pytest                  # 74 tests, about 3 seconds
+python3 -m pytest                  # 95 tests, about 5 seconds
+python3 -m founders_sim --web      # browser UI on http://localhost:8765
 ```
 
 Non-interactive smoke test (commands on stdin, no TTY needed):
@@ -51,7 +59,11 @@ founders_sim/
     coreutils.py      simulated unix commands (ls, cat, grep, sort, find, chmod, ...)
     completion.py     Tab completion (commands, paths, game entities)
   learn/
-    terms.py          THE VOCABULARY CURRICULUM: 191 ordered terms + DEEPER notes (data)
+    terms.py          THE VOCABULARY CURRICULUM: 215 ordered terms + DEEPER notes (data)
+    research.py       researched 'go deeper' text + source ids per term (applied to TERMS at import)
+    sources.py        every source (title, url, official/report/guide) and the CHECKED month
+    founder_map.py    the Founder's map: 7 real-world phases, Italy/EU, with 'you are here' (`map`)
+    media.py          watch & play: text of the 18 concept labs + 35 checked video/interactive links (data)
     bash_lessons.py   the bash curriculum: 38 lessons + man pages (data)
     notebook.py       unlocking terms/lessons, notebook and glossary screens
     profile.py        persistent learner profile (mastery across runs)
@@ -70,8 +82,15 @@ founders_sim/
     files.py          mirrors game state into files in the virtual filesystem
     commands.py       the game commands and their man pages
     debrief.py        endings, debrief, planning the next run
+  web/
+    server.py         stdlib HTTP server + JSON API; localhost only, POSTs need header X-Founders: 1
+    runner.py         WebIO (rich -> HTML) and Runner: runs each command in a worker thread that pauses
+                      when the game asks a question, so the browser can answer it in a second request
+    state.py          snapshot(): the whole game state as JSON for the UI (no rules computed in JS)
+    static/           index.html, style.css, app.js - vanilla JS, no build step
+                      labs-core.js (toolbox: controls, canvas, chart, gallery), labs-startup/agents/shell.js, labs.css
   ui/
-    io.py             IO abstraction: TerminalIO (real) and ScriptedIO (tests)
+    io.py             IO abstraction: TerminalIO (real), ScriptedIO (tests), WebIO is in web/runner.py
     choices.py        arrow-key selection list
     dashboard.py      Textual full-screen dashboard (`dash`)
 tests/
@@ -96,7 +115,15 @@ for files just read, and advances tutorial missions.
   then call `s.learn("id")` where the situation arises (or add a condition to `learn/situations.py`) and
   `s.credit("id")` when the player applies it. A test fails if any term is unreachable.
 - Mastery pacing: `quiz.question_of_the_week` (1 question in run 1, 2 afterwards) is the main source of
-  credits; a simulated learner masters ~155 of 191 terms in 6 runs. Re-check if you change it.
+  credits; a simulated learner masters ~170 of 215 terms in 6 runs. Re-check if you change it.
+- Research rules: put numbers and current practice in `learn/research.py` with source ids, never bare claims;
+  prefer official sources, say when sources disagree, give ranges not false precision. When rules or
+  benchmarks may have changed (yearly: Italian tax, EU law, VC data, agent tooling), re-check the sources and
+  bump `sources.CHECKED`. A test rejects unknown source ids; the reachability test ignores the data files.
+- Shelf life: every term is a `principle` (default), `practice` or `rules` (`research.SHELF`); the notebook shows it
+  as `LASTS:`. Teach the lasting principle in the definition/why, and put dated numbers in GO DEEPER with sources.
+  A `rules` term must have sources and a checked date (test).
+- Money is shown in euro via `session.money()`; never write `$` amounts in game text (the shell's `$` is fine).
 - Build `quiz.Question` with `explain=` as a keyword: the 5th positional slot is `options`, and the
   constructor raises if a string lands there (this bug once broke every investor calculation question).
 - Test harnesses that auto-answer questions hide display bugs: render new question types once through
@@ -111,6 +138,16 @@ for files just read, and advances tutorial missions.
 - Win targets come from `engine.win_targets()` - use it rather than recomputing from scenario fields.
 - Concept panels go through `Session.show_later()` and are flushed after the command's output.
 - Code should stay readable for a beginner: short functions, docstrings that explain the *concept*.
+- Web UI: new game features need (1) the command in `commands.py` as usual, (2) the data in
+  `web/state.py::snapshot`, (3) a button in `static/app.js` that sends the command (`btn(label, cmd)` or
+  `data-cmdtpl` for inputs). Questions (`io.choose/ask/edit`) work in the browser automatically.
+  Check the UI with Playwright (`require('playwright')` works in node); look at screenshots, not only errors.
+- New concept lab: entry in `learn/media.py` (question, answer, challenge, what is simplified) + `LAB("id", ...)` in the
+  matching `static/labs-*.js`. A test fails if one exists without the other. Use `L.loop`/`L.wait` (they respect
+  reduced motion and stop when the lab closes) and the `--s1..--s4` colours. Check in Playwright that the challenge can
+  really be solved, in light, dark and at 375 px.
+- New video link: open it first and check the title and author; never add a URL from memory. Bump `VIDEOS_CHECKED`
+  when you re-check them all. Links only, no embeds (the game must work offline).
 - Sync: anything that writes the save (`save`, `quit`, end of run) should be followed by `sync.push()`.
   Sync must never crash or block the game: git errors become one warning line (30 s timeout,
   `GIT_TERMINAL_PROMPT=0`). Tests in `tests/test_sync.py` use a local bare repo as the remote.

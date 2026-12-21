@@ -11,8 +11,12 @@ It is a learning tool first and a game second. By the end of a few runs you will
 - **the terminal**: about 50 real bash commands and shell features (pipes, redirection, wildcards,
   quoting, scripts, permissions) and how to combine them - 38 lessons in all
 - **agentic AI**: specs, context, tool use, review, tests, evals, parallel agents, guardrails, technical debt
-- **startups, venture capital and corporate finance**: 191 terms, each explained when it first matters,
-  with your own company's numbers, and saved in an in-game notebook
+- **startups, venture capital and corporate finance**: 215 terms, each explained when it first matters,
+  with your own company's numbers, and saved in an in-game notebook. Every entry says how long it stays true
+  (a lasting principle, current practice, or law & numbers to re-check); researched entries show their sources
+  and the month they were checked
+- **how it really works in Italy and the EU**: Partita IVA and the flat-rate regime, SRL/SRLS, startup
+  innovativa, VAT, e-invoicing, GDPR, the EU AI Act, Italian SAFEs, Smart&Start - amounts are in euro
 
 Nothing you type in the game can touch your real computer: every command works on a virtual filesystem.
 
@@ -232,6 +236,9 @@ To get the newest version of the game later, run `git pull` inside the folder.
 | `help`, `man <command>` | list commands / manual for one command |
 | `status`, `metrics`, `dash` | how the company is doing (`dash` is full screen, `q` to leave) |
 | `goals` | the three ways to win this run, and how far you are |
+| `map` | the Founder's map: how the real journey works, phase by phase, and where you are (`map sources` lists every source) |
+| `lab` | 18 concept labs: guess, then see the idea move (`lab churn` finds the one about churn; the animations play in the browser) |
+| `videos` | hand-picked videos and interactive pages (`videos safe`, `videos pipe`) |
 | `growth` | where customers come from and why they leave |
 | `next` | end the week |
 | `notebook`, `glossary` | everything you have learned / the whole curriculum |
@@ -263,6 +270,32 @@ Show your learner profile (curriculum progress across all runs).
 
 Your profile, save file and command history live in `~/.founders_sim/` on your real disk — the only real
 files the game writes.
+
+## Playing in your browser
+
+Prefer windows, buttons and charts? The same game runs as a web app on your own computer:
+
+```bash
+python3 -m founders_sim --web
+```
+
+It opens `http://localhost:8765` in your browser (on WSL it asks Windows to open it). Leave the terminal
+window running while you play; press `Ctrl+C` there to stop - the game is saved.
+
+The app has the same company in four workspaces:
+
+| Tab | What's there |
+|---|---|
+| **Company** | dashboard and charts, the three ways to win, customers and pricing, the sales pipeline, investors, term sheets, cap table, loans, team, inbox |
+| **Agents** | the roadmap, a spec editor with `spec check`, running agents, their reports and test logs, review and merge, workflow upgrades |
+| **Terminal** | the real simulated shell over the same company folder |
+| **Learn** | the Founder's map (the real journey of a solo founder, and where you are), the tutor, practice quiz, shell challenges, the Founder's Notebook and the whole curriculum. Two more pages: **Concept lab** (18 playable animations) and **Videos** |
+
+Every button runs a real shell command, and the app shows you which one ("You ran `interview maria`"),
+so the terminal keeps teaching you while you click. Terminal and web share one save: you can switch
+between `python3 -m founders_sim` and `--web` whenever you like, and git sync works the same way.
+
+`--port 9000` picks another port; `--no-browser` skips opening the browser.
 
 ## Playing on two computers (desktop and laptop)
 

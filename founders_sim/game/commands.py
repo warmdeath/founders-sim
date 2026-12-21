@@ -134,9 +134,9 @@ def metrics_rows(g) -> list[tuple[str, str, str]]:
         ("Paying customers", f"{m['customers']:.0f}", f"of {sc.som[0]:,} obtainable (SOM)"),
         ("New / churned last week", f"+{g.last_new:.0f} / -{g.last_churned:.0f}", ""),
         ("Churn (monthly)", pct(m["churn"]), "share of customers leaving per month"),
-        ("ARPU", f"${m['arpu']:.2f}", "revenue per customer per month"),
+        ("ARPU", f"€{m['arpu']:.2f}", "revenue per customer per month"),
         ("Gross margin", pct(m["margin"]), "(revenue - COGS) / revenue"),
-        ("COGS per customer", f"${m['cogs_pc']:.2f}", "monthly cost to serve one customer"),
+        ("COGS per customer", f"€{m['cogs_pc']:.2f}", "monthly cost to serve one customer"),
         ("CAC", money(m["cac"]) if m["cac"] else "n/a", "marketing spend / new customers (4 weeks)"),
         ("LTV", money(m["ltv"]), "ARPU x margin / churn"),
         ("LTV:CAC", f"{m['ltv_cac']:.1f}" if m["cac"] else "n/a", "3+ is healthy, below 1 loses money"),
@@ -152,6 +152,73 @@ def metrics_rows(g) -> list[tuple[str, str, str]]:
         ("Loans outstanding", money(m["loan_balance"]), f"payments {money(m['loan_weekly'])}/week"),
     ]
     return rows
+
+
+def cmd_map(ctx: Ctx):
+    """`map`: the real-world journey of a solo founder, and where you are on it."""
+    from ..learn import founder_map
+    from ..learn.sources import SOURCES, CHECKED
+    s = S(ctx)
+    arg = ctx.args[0] if ctx.args else ""
+    if arg == "sources":
+        ctx.line(f"Sources behind the curriculum and the map (checked {CHECKED}):")
+        for key, src in SOURCES.items():
+            ctx.line(f"  {key:<20} [{src.kind}] {src.title}\n  {'':<20} {src.url}")
+        return 0
+    if arg:
+        if not arg.isdigit() or not 1 <= int(arg) <= len(founder_map.PHASES):
+            return usage(ctx, f"map [1-{len(founder_map.PHASES)}|sources]")
+        for line in founder_map.phase_lines(int(arg) - 1):
+            ctx.line(line)
+        return 0
+    for line in founder_map.overview_lines(s.game):
+        ctx.line(line)
+
+
+def cmd_lab(ctx: Ctx):
+    """`lab`: the concept labs. The animations play in the browser UI; the
+    guess, the explanation and the challenge work here too."""
+    from ..learn import media
+    if not ctx.args:
+        for group, title in media.GROUPS.items():
+            ctx.line(title)
+            for lab in media.LABS.values():
+                if lab.group == group:
+                    ctx.line(f"  {lab.id:<10} {lab.icon} {lab.title}: {lab.metaphor}")
+        ctx.line("\nlab <name> asks you to guess first. The animations play in the browser: "
+                 "python3 -m founders_sim --web, then Learn > Concept lab.")
+        return 0
+    name = ctx.args[0].lower()
+    found = media.LABS.get(name) or next(iter(media.labs_for(name) + media.labs_for("sh_" + name)), None)
+    if not found:
+        ctx.err(f"lab: no lab about '{ctx.args[0]}' (type lab to list them, or videos {ctx.args[0]})")
+        return 1
+    guess = ctx.args[1] if len(ctx.args) > 1 else ""
+    if guess and (not guess.isdigit() or not 1 <= int(guess) <= len(found.options)):
+        return usage(ctx, f"lab {found.id} [1-{len(found.options)}]")
+    ctx.line(f"{found.icon} {found.title}\n{found.metaphor}\n\n{found.predict}")
+    for n, option in enumerate(found.options, 1):
+        ctx.line(f"  {n}. {option}")
+    if not guess:
+        ctx.line(f"\nGuess first: lab {found.id} <number>")
+        return 0
+    right = int(guess) - 1 == found.answer
+    ctx.line(f"\n{'Right.' if right else f'Not quite: it is {found.answer + 1}.'} {found.why}\n\nKEEP THIS: {found.takeaway}"
+             f"\n\nIN THE BROWSER (--web, Learn > Concept lab) you can move it yourself. Challenge: {found.challenge}")
+    return 0
+
+
+def cmd_videos(ctx: Ctx):
+    """`videos`: hand-picked videos and interactive pages, all or about one topic."""
+    from ..learn import media
+    found = media.find_videos(" ".join(ctx.args)) if ctx.args else list(media.VIDEOS.values())
+    if not found:
+        ctx.err(f"videos: nothing about '{' '.join(ctx.args)}'")
+        return 1
+    for v in found:
+        ctx.line(f"[{v.kind}] {v.title} - {v.who}{' (in Italian)' if v.lang == 'it' else ''}\n    {v.url}\n    {v.why}")
+    ctx.line(f"\n{len(found)} link(s), opened and checked in {media.VIDEOS_CHECKED}.")
+    return 0
 
 
 def cmd_goals(ctx: Ctx):
@@ -327,7 +394,7 @@ def cmd_sales(ctx: Ctx):
         s.say("No deals yet. `outbound` (5h) goes looking for business customers.")
         return 0
     table = Table(title="Sales pipeline", title_justify="left", box=None, padding=(0, 2))
-    for col in ("deal", "company", "size", "$/month", "stage", "status"):
+    for col in ("deal", "company", "size", "€/month", "stage", "status"):
         table.add_column(col)
     for d in g.deals.values():
         style = {"won": "green", "lost": "dim"}.get(d.status, "")
@@ -474,7 +541,7 @@ def cmd_agent(ctx: Ctx):
         return 0
     if sub == "models":
         for name, (cost, cap, bugs, hall) in agents.MODELS.items():
-            ctx.line(f"{name:<6} ${cost} per work point   up to {cap} points per agent per run   "
+            ctx.line(f"{name:<6} €{cost} per work point   up to {cap} points per agent per run   "
                      f"{bugs} bugs per 10 points   hallucination risk {hall * 100:.0f}%")
         ctx.line("Feature sizes (work points) are in product/roadmap.md. A good spec raises what a run gets done.")
         learn_some(s, ["model_tier", "compute_budget"], 1)
@@ -806,11 +873,11 @@ def cmd_help(ctx: Ctx):
         ctx.args = ctx.args[:1]
         return sh.commands["man"].fn(ctx)
     groups = [
-        ("Overview", ["status", "goals", "metrics", "dash", "next", "rest", "crunch", "inbox", "reply"]),
+        ("Overview", ["status", "goals", "map", "metrics", "dash", "next", "rest", "crunch", "inbox", "reply"]),
         ("Customers", ["idea", "interview", "growth", "price", "ads", "content", "launch", "outbound", "sales"]),
         ("Product & agents", ["spec", "agent", "review", "merge", "fix", "refactor", "upgrade"]),
         ("Money & people", ["deck", "network", "pitch", "ts", "captable", "waterfall", "loan", "mna", "hire", "fire"]),
-        ("Learning", ["tutor", "notebook", "glossary", "quiz", "challenges", "answer", "man", "help"]),
+        ("Learning", ["tutor", "notebook", "glossary", "lab", "videos", "quiz", "challenges", "answer", "man", "help"]),
         ("Game", ["save", "quit"]),
     ]
     t = Table.grid(padding=(0, 2))
@@ -830,6 +897,11 @@ def cmd_help(ctx: Ctx):
 GAME_MAN = {
     "status": ("status - one-screen summary of the company", "status   (alias: st)",
                "Shows cash, runway, MRR, hours left this week, energy, and anything waiting for a decision."),
+    "map": ("map - the real journey of a solo founder, and where you are on it", "map | map <phase number> | map sources",
+            "The Founder's map: seven phases from finding a problem to the outcome, as they really work for a solo "
+            "founder in Italy/EU in 2026 - the work, typical times and numbers, the paperwork, how startup, agents "
+            "and terminal meet in each phase, the classic mistake, and which game commands practise it. "
+            "`map sources` lists every source behind the curriculum."),
     "goals": ("goals - the win conditions and your progress", "goals   (alias: win)",
               "Shows the three ways to win this run (profitability, a priced round, an acquisition) with this run's "
               "exact targets, and how far you are from each."),
@@ -868,7 +940,7 @@ GAME_MAN = {
              "Acceptance tests, Out of scope) with nano or echo >>. `spec check` scores it 0-100 and says what is missing. "
              "Spec quality drives how much agents get done and how many bugs they create."),
     "agent": ("agent - direct your AI coding agents", "agent run <spec> [--agents N] [--model fast|smart] | agent status | agent models | agent discard <run>",
-              "`agent run` starts agents on a spec: costs compute dollars and hours, writes agents/runs/<run>/. "
+              "`agent run` starts agents on a spec: costs compute money (euro) and hours, writes agents/runs/<run>/. "
               "More agents = more done per run, but conflicts unless the spec has at least as many separate tasks. "
               "Default model: $AGENT_MODEL."),
     "review": ("review - check an agent run before merging", "review [<run>] [--deep]",
@@ -876,12 +948,12 @@ GAME_MAN = {
                "catches most hidden bugs and hallucinations. Found problems are fixed."),
     "merge": ("merge - ship an agent run to customers", "merge [<run>]",
               "Without a run name, merges the run that is waiting. Adds the run's work to the product. Undiscovered bugs go live with it and become incidents and churn."),
-    "fix": ("fix - bug-fixing sweep", "fix", "4 hours + $60 compute. Removes most known production bugs."),
-    "refactor": ("refactor - pay down technical debt", "refactor", "6 hours + $140 compute. Risky without tests."),
+    "fix": ("fix - bug-fixing sweep", "fix", "4 hours + €60 compute. Removes most known production bugs."),
+    "refactor": ("refactor - pay down technical debt", "refactor", "6 hours + €140 compute. Risky without tests."),
     "upgrade": ("upgrade - improve your agent workflow", "upgrade [name]",
                 "Lists (no argument) or installs a workflow upgrade: planning, memory, sandbox, tests, ci, reviewer, subagents, evals."),
     "deck": ("deck - build your pitch deck", "deck", "4 hours. Writes investors/deck.md from the evidence you really have."),
-    "network": ("network - meet investors", "network", "6 hours + $60. Finds new investors and warm introductions."),
+    "network": ("network - meet investors", "network", "6 hours + €60. Finds new investors and warm introductions."),
     "pitch": ("pitch - pitch an investor", "pitch investors/<name>.txt",
               "5 hours. Needs a deck. The investor asks questions about your numbers and about concepts - "
               "you cannot look anything up during the meeting. Outcome: term sheet, 'keep me posted', or a pass."),
@@ -901,6 +973,14 @@ GAME_MAN = {
     "notebook": ("notebook - the Founder's Notebook", "notebook | notebook <term> | notebook search <text>   (alias: nb)",
                  "Everything you've been taught in this run. Entries are also files in ~/company/notebook."),
     "glossary": ("glossary - curriculum map", "glossary   (alias: gl)", "All terms by stage, coloured by mastery across all your runs."),
+    "lab": ("lab - concept labs: guess, then see the idea move", "lab | lab <name or term> [your guess]",
+            "18 small animations for ideas that are easier to see than to read: the leaky bucket (churn), the runway, "
+            "dilution, the exit waterfall, the agentic loop, prompt injection, pipes, chmod... `lab churn` finds the lab "
+            "about a term. Guess before you play: that is what makes it stick. The animations need the browser "
+            "(python3 -m founders_sim --web). Free, costs no hours."),
+    "videos": ("videos - hand-picked videos and interactive pages", "videos | videos <term or word>",
+               "Links to people who explain an idea better than text can, sorted by topic: `videos safe`, `videos pipe`, "
+               "`videos interactive`. Pipe it: `videos | grep -i git`."),
     "tutor": ("tutor - what to learn next", "tutor   (alias: todo)", "Suggests the next shell skill, the most urgent company issue and vocabulary to practise."),
     "quiz": ("quiz - practise vocabulary", "quiz", "1 hour of office hours with your advisor: three questions on terms you haven't mastered."),
     "challenges": ("challenges - shell puzzles", "challenges", "Lists shell challenges from your mentor."),
@@ -920,6 +1000,7 @@ def _man_text(name: str) -> str:
 
 # ----------------------------------------------------------- tab completion
 def _complete_table(s: Session) -> dict:
+    from ..learn.media import LABS, VIDEOS
     g = s.game
     runs = lambda: [r.id for r in g.runs if not r.merged and not r.discarded]
     return {
@@ -934,6 +1015,8 @@ def _complete_table(s: Session) -> dict:
         "ts": lambda: ["show", "negotiate", "accept", "decline"] + [t.id for t in g.termsheets if t.status == "open"],
         "loan": lambda: ["apply"] + [o.key for o in g.loan_offers.values() if o.status == "open"],
         "mna": lambda: ["explore", "show", "negotiate", "accept", "decline"],
+        "map": lambda: ["1", "2", "3", "4", "5", "6", "7", "sources"],
+        "lab": lambda: list(LABS), "videos": lambda: sorted({t for v in VIDEOS.values() for t in v.terms + v.lessons}),
         "idea": lambda: ["pick"],
         "spec": lambda: ["new", "check"] + [f.key for f in g.features.values() if f.known and not f.shipped],
         "agent": lambda: ["run", "status", "models", "discard", "--agents", "--model", "fast", "smart"],
@@ -947,7 +1030,7 @@ def register_game_commands(sh: Shell, s: Session) -> None:
     from ..learn.bash_lessons import EXTRA_MAN
     sh.session = s
     table = [
-        ("status", cmd_status, ("st",)), ("goals", cmd_goals, ("win",)), ("metrics", cmd_metrics, ("m",)), ("next", cmd_next, ("week",)),
+        ("status", cmd_status, ("st",)), ("goals", cmd_goals, ("win",)), ("map", cmd_map, ("journey",)), ("lab", cmd_lab, ("labs",)), ("videos", cmd_videos, ("video",)), ("metrics", cmd_metrics, ("m",)), ("next", cmd_next, ("week",)),
         ("rest", cmd_rest, ()), ("crunch", cmd_crunch, ()), ("idea", cmd_idea, ("ideas",)),
         ("interview", cmd_interview, ()), ("price", cmd_price, ()), ("ads", cmd_ads, ()),
         ("content", cmd_content, ()), ("growth", cmd_growth, ("funnel",)), ("launch", cmd_launch, ()), ("outbound", cmd_outbound, ()),

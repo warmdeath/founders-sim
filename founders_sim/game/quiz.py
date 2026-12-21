@@ -35,8 +35,8 @@ class Question:
 
 
 def parse_number(text: str) -> float | None:
-    """'$12.5k' -> 12500, '8%' -> 8, '1.2m' -> 1200000, '3x' -> 3"""
-    cleaned = text.lower().replace(",", "").replace("$", "").replace("%", "").replace("months", "") \
+    """'€12.5k' -> 12500, '8%' -> 8, '1.2m' -> 1200000, '3x' -> 3"""
+    cleaned = text.lower().replace(",", "").replace("$", "").replace("€", "").replace("%", "").replace("months", "") \
         .replace("month", "").replace("x", "").strip()
     match = re.fullmatch(r"(-?[0-9]*\.?[0-9]+)\s*(k|m|b)?", cleaned)
     if not match:
@@ -91,7 +91,7 @@ def number_questions(s: Session) -> list[Question]:
     if len(g.history) >= 5 and g.history[-5].mrr > 50:
         add("growth_rate", "What's your month-over-month MRR growth, in percent?", m["growth"] * 100, "%",
             explain="Growth = MRR now / MRR four weeks ago - 1.")
-    add("tam", "How big is your TAM, in dollars per year?", sc.tam[1], "$", explain="It is in customers/market.md.")
+    add("tam", "How big is your TAM, in euro per year?", sc.tam[1], "$", explain="It is in customers/market.md.")
     add("som", "How many customers are in your obtainable market (SOM)?", sc.som[0], "", "See customers/market.md.")
     add("cash", "How much cash do you have in the bank?", g.cash, "$", explain="The first line of `status`.")
     return out
@@ -154,8 +154,8 @@ CONCEPTS = [
     ("lp_gp", "Who provides most of the money a VC fund invests?",
      "Limited partners: pension funds, endowments, family offices", "The VC partners' own salaries", "Banks, as loans",
      "The startups themselves", "GPs manage the fund; LPs supply the capital and expect it back several times over."),
-    ("deferred_revenue", "A customer prepays $12,000 for a year of service. How much is revenue in month one?",
-     "$1,000 - the rest is deferred revenue, earned month by month", "$12,000", "$0", "$6,000",
+    ("deferred_revenue", "A customer prepays €12,000 for a year of service. How much is revenue in month one?",
+     "€1,000 - the rest is deferred revenue, earned month by month", "€12,000", "€0", "€6,000",
      "Cash arrives up front; revenue is recognised as you deliver the service."),
     ("anti_dilution", "Which anti-dilution clause is the founder-friendly standard?",
      "Broad-based weighted average", "Full ratchet", "Participating ratchet", "None - all are equally harsh",
@@ -180,20 +180,20 @@ CONCEPTS = [
      "You lose money on every customer you acquire", "Growth is very efficient", "You should raise prices by 0.8%",
      "Customers stay 0.8 months", "Below 1, a customer costs more to win than they will ever return."),
     ("gross_margin", "Why do investors care so much about gross margin?",
-     "It shows how much of each revenue dollar is left to fund growth and profit", "It equals the growth rate",
+     "It shows how much of each euro of revenue is left to fund growth and profit", "It equals the growth rate",
      "It shows how many customers churn", "High margins mean the product is cheap to build",
      "Low-margin revenue is worth less: the same revenue leaves less to reinvest."),
-    ("pre_money", "An investor offers '$1M at $4M'. Why must you ask 'pre or post'?",
-     "At $4M pre they get 20%; at $4M post they get 25%", "Pre and post are the same number",
+    ("pre_money", "An investor offers '€1M at €4M'. Why must you ask 'pre or post'?",
+     "At €4M pre they get 20%; at €4M post they get 25%", "Pre and post are the same number",
      "Post-money is always lower than pre-money", "It only matters for taxes",
-     "$1M/$5M = 20% vs $1M/$4M = 25%. Five points of your company hide in one word."),
+     "€1M/€5M = 20% vs €1M/€4M = 25%. Five points of your company hide in one word."),
     ("safe", "What is true about a SAFE?",
      "It converts to shares at the next priced round; it is not a loan", "It must be repaid with interest after 2 years",
      "It gives the investor a board seat", "It fixes the company's valuation today",
      "A SAFE is a right to future equity: no interest, no maturity, no valuation set now."),
-    ("valuation_cap", "A SAFE has a $3M cap. Your next round is priced at $9M. What happens?",
-     "The SAFE converts as if the company were worth $3M - 3x more shares than new investors get per dollar",
-     "The SAFE is cancelled", "The SAFE converts at $9M like everyone else", "You must repay the SAFE",
+    ("valuation_cap", "A SAFE has a €3M cap. Your next round is priced at €9M. What happens?",
+     "The SAFE converts as if the company were worth €3M - 3x more shares per euro than new investors get",
+     "The SAFE is cancelled", "The SAFE converts at €9M like everyone else", "You must repay the SAFE",
      "The cap rewards early risk by limiting the conversion price."),
     ("dilution", "You raise three rounds, selling 20% each time. Starting at 100%, about what do you own?",
      "About 51%", "40%", "60%", "20%",
@@ -225,7 +225,7 @@ CONCEPTS = [
      "They only invest in hardware", "Small businesses are illegal to fund",
      "The power law: each investment must be able to return the fund."),
     ("tam", "Which market-size argument is the most credible?",
-     "Bottom-up: number of reachable customers x what each pays per year", "'If we get just 1% of a $100B market...'",
+     "Bottom-up: number of reachable customers x what each pays per year", "'If we get just 1% of a €100B market...'",
      "'Everyone with a phone is a potential customer'", "'There is no competition, so the market is ours'",
      "Bottom-up sizing shows you understand who buys and why."),
     ("moat", "An investor asks: 'Why won't a big company just copy this?' What are they asking about?",
@@ -268,21 +268,21 @@ CONCEPTS = [
     ("rbf", "For which company is revenue-based financing a sensible fit?",
      "Steady recurring revenue with high gross margin", "Pre-revenue with a big idea", "A company about to shut down",
      "One with 10% gross margin", "Repayment comes out of revenue; thin margins can't carry it."),
-    ("cash_flow", "You signed a $60k annual contract paid net-30, and your bank balance is $2k. Are you safe?",
+    ("cash_flow", "You signed a €60k annual contract paid net-30, and your bank balance is €2k. Are you safe?",
      "Not yet - revenue isn't cash until the invoice is paid", "Yes - revenue is cash", "Yes - contracts can't be late",
      "Only if you have a pitch deck", "Profitable companies die waiting for receivables."),
     ("sales_cycle", "An enterprise says 'we love it!' in the demo. When will the money arrive?",
      "Often months later: pilot, security review, procurement, then net-30", "Tomorrow", "Never - enterprises don't pay",
      "As soon as you email an invoice", "Enterprise enthusiasm and enterprise cash are separated by a long cycle."),
-    ("take_rate", "A marketplace processes $100k of bookings with a 12% take rate. What is its revenue?",
-     "$12k", "$100k", "$88k", "$112k", "Revenue = GMV x take rate. GMV is not revenue."),
+    ("take_rate", "A marketplace processes €100k of bookings with a 12% take rate. What is its revenue?",
+     "€12k", "€100k", "€88k", "€112k", "Revenue = GMV x take rate. GMV is not revenue."),
     ("usage_pricing", "What is the main risk of usage-based pricing for an AI API?",
      "Each use costs you compute, so margins can be thin", "Customers can't start small", "Revenue can't grow",
      "It is illegal in the EU", "Watch COGS per call: usage revenue with low gross margin is weak revenue."),
-    ("acquisition", "An LOI offers $5M for your company. What happens to the price during due diligence?",
+    ("acquisition", "An LOI offers €5M for your company. What happens to the price during due diligence?",
      "It can go down if they find problems (messy code, churn, debts)", "It is legally fixed", "It always goes up",
      "It doubles", "LOIs are mostly non-binding; diligence findings get 'retraded'."),
-    ("waterfall", "Your company sells for $3M. There is a $500k loan and investors with a $2M 1x preference who own 30%. "
+    ("waterfall", "Your company sells for €3M. There is a €500k loan and investors with a €2M 1x preference who own 30%. "
      "What comes first?", "The loan, then the investors' preference, then common shareholders",
      "Founders are paid first", "Everyone splits by percentage", "The acquirer keeps it",
      "Debt outranks preferred, preferred outranks common."),
@@ -360,7 +360,7 @@ def ask(s: Session, q: Question, speaker: str = "") -> bool:
         pick = s.io.choose(f"\n{prefix}{q.text}", shown)
         ok = order[pick] == 0
     else:
-        hint = {"$": "(a dollar amount, e.g. 12k)", "%": "(a percentage)", "months": "(months)", "x": "(a ratio)"}.get(q.unit, "(a number)")
+        hint = {"$": "(an amount in euro, e.g. 12k)", "%": "(a percentage)", "months": "(months)", "x": "(a ratio)"}.get(q.unit, "(a number)")
         raw = s.io.ask(f"\n{prefix}{q.text} [dim]{hint}[/dim]")
         value = parse_number(raw)
         if value is None:
