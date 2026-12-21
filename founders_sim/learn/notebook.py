@@ -13,6 +13,7 @@ from rich.text import Text
 
 from .terms import TERMS, TIERS, ORDER, Term
 from .bash_lessons import LESSONS, LEVELS, Lesson
+from .media import labs_for, media_text
 
 STATUS_MARK = {"mastered": "[good]●[/good]", "practiced": "[warn]◐[/warn]", "seen": "○", "unseen": "[dim]·[/dim]"}
 
@@ -40,6 +41,7 @@ def term_text(s, term: Term) -> str:
             f"WHY IT MATTERS\n{term.why}\n\n"
             f"IN YOUR COMPANY (week {s.game.week})\n{example_for(s, term)}\n\n"
             + (f"GO DEEPER\n{term.deeper}\n\n" if term.deeper else "")
+            + media_text(term.id)
             + sources_text(term) +
             f"RELATED: {related or '-'}\n")
 
@@ -78,7 +80,8 @@ def lesson_text(lesson: Lesson) -> str:
             f"WHAT IT DOES\n{lesson.what}\n\n"
             f"EXAMPLES\n{examples}\n\n"
             f"WORKING WITH AGENTS\n{lesson.tip}\n\n"
-            f"TRY IT\n  $ {lesson.try_it}\n")
+            f"TRY IT\n  $ {lesson.try_it}\n"
+            + (f"\n{media_text('sh_' + lesson.id).rstrip()}\n" if media_text("sh_" + lesson.id) else ""))
 
 
 def _write_entry(s, key: str, text: str) -> None:
@@ -123,6 +126,8 @@ def learn(s, term_id: str, silent: bool = False) -> bool:
     related = [TERMS[r].name for r in term.related if r in TERMS][:4]
     if term.deeper:
         body.append(f"\n\nMore depth (benchmarks, common mistakes): nb {term_id}", style="dim")
+    if labs_for(term_id):
+        body.append(f"\nSee it move: lab {labs_for(term_id)[0].id}", style="dim")
     if related:
         body.append("\nRelated: " + ", ".join(related), style="dim")
     title = f"📓 New concept: {term.name}" if known_before == "unseen" else f"📓 Again: {term.name}"

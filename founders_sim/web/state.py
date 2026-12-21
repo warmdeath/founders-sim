@@ -157,6 +157,15 @@ def glossary(s) -> dict:
     }
 
 
+def media() -> dict:
+    """The concept labs and the video library (static data, see learn/media.py)."""
+    from dataclasses import asdict
+    from ..learn import media as m
+    return {"groups": m.GROUPS, "checked": m.VIDEOS_CHECKED, "labs": [asdict(x) for x in m.LABS.values()],
+            "videos": [asdict(v) for v in m.VIDEOS.values()],
+            "names": {**{t.id: t.name for t in TERMS.values()}, **{f"sh_{x.id}": x.title for x in LESSONS.values()}}}
+
+
 def start_info(runner) -> dict:
     """What the start screen needs: is there a save, which scenarios, profile progress."""
     from .. import save as savefile

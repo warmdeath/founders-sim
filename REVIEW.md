@@ -286,3 +286,16 @@ Every term, bash lesson, quiz question and map phase was read again against curr
 
 Still uncertain, and said so in the game: the maximum duration of startup-innovativa status (sources disagree),
 details of the 2026 Smart&Start decree, and the exact Official Journal dates of the AI Act Omnibus.
+
+## 9. Concept labs and videos (December 2026)
+
+- **18 labs** in the browser (Learn > Concept lab), for ideas where movement shows the mechanism. Each asks for a guess
+  first, then lets you play, then sets a challenge. The terminal has the same questions (`lab <name>`), without animation.
+- **Labs don't count for mastery.** Solving one leaves a tick in that browser only; terms are still mastered by using
+  them in the game. Otherwise clicking sliders would be a shortcut around the quizzes.
+- **What is illustrative, and says so in the lab**: the VC fund odds, the "signal" percentage and sizes in the context
+  jar, the success rate of a strict system prompt, and the toy language model (its temperature formula is real).
+- **35 links** to other people's videos and tools. Every page was opened and its title and author checked; the videos
+  were not watched from start to end. Khan Academy's own site and Carta block automated checks, so Khan videos are linked
+  on YouTube and the Carta article was left out. One link is Italian and commercial (Fiscozen) and is labelled as such.
+- 160 of 215 terms have a lab or a video. The rest are mostly definitions that a picture doesn't improve.

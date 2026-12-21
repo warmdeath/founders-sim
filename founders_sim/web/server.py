@@ -35,7 +35,7 @@ from .. import save as savefile
 from .. import sync
 from ..vfs import COMPANY, VFSError
 from .runner import Busy, Runner
-from .state import glossary, snapshot, start_info
+from .state import glossary, media, snapshot, start_info
 
 STATIC = Path(__file__).parent / "static"
 ALLOWED_HOSTS = {"127.0.0.1", "localhost"}
@@ -96,6 +96,8 @@ class Handler(BaseHTTPRequestHandler):
                 if r.busy:
                     return self._json({"busy": True, "question": r.question})
                 return self._json(snapshot(r.session, r))
+            if url.path == "/api/media":
+                return self._json(media())
             if url.path == "/api/file":
                 path = query.get("path", "")
                 return self._json({"path": path, "content": r.session.fs.read(path, COMPANY)})

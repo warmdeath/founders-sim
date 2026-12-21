@@ -10,7 +10,7 @@
 const ui = {
   state: null, tab: "company", sub: "overview", feature: null, specText: "", specDirty: false,
   specCheck: "", runFile: {}, termHistory: [], termIndex: 0, glossary: null, nbKey: null, nbText: "",
-  question: null, focus: 0, busy: false,
+  question: null, focus: 0, busy: false, learnSub: "path", lab: null, media: null,
 };
 
 /* ------------------------------------------------------------------ helpers */
@@ -67,6 +67,7 @@ function handleResult(res, line, quiet, append = false) {
   }
   if (res.state) setState(res.state);
   if (res.ended) showDebrief(res.html);
+  else if (!res.question) openLabFromCommand(line);
 }
 
 async function answer(value) {
@@ -379,7 +380,39 @@ const SHELF = {
   practice: "Current practice - the problem is permanent, the tools change",
   rules: "Law & numbers - dated; re-check the official source before acting",
 };
+const LEARN_SUBS = [["path", "Map & notebook"], ["labs", "🎛 Concept lab"], ["videos", "▶ Videos"]];
 async function renderLearn(s) {
+  if (!ui.media) ui.media = await api("/api/media");
+  if (activeLab && ui.learnSub === "labs" && activeLab.meta.id === ui.lab && $("#learn-body")) return;   // don't restart a lab being played
+  const subs = LEARN_SUBS.map(([k, label]) => `<button class="${ui.learnSub === k ? "active" : ""}" data-learn="${k}">${label}</button>`).join("");
+  if (ui.learnSub === "path") return renderLearnPath(s, subs);
+  $("#view-learn").innerHTML = `<div class="subtabs">${subs}</div><div id="learn-body"></div>`;
+  const body = $("#learn-body");
+  if (ui.learnSub === "videos") renderVideos(body, ui.media, s);
+  else if (ui.lab) renderLab(body, ui.media, ui.lab, s);
+  else renderLabGallery(body, ui.media);
+}
+
+function openLab(id) {
+  closeLab();
+  ui.learnSub = "labs"; ui.lab = id || null;
+  switchTab("learn");
+  window.scrollTo(0, 0);
+}
+/* `lab churn` typed as a command prints its text like any command, and here it also opens the lab */
+async function openLabFromCommand(line) {
+  const m = /^\s*lab\s+(\w+)\s*$/.exec(line || "");
+  if (!m) return;
+  if (!ui.media) ui.media = await api("/api/media");
+  const hit = ui.media.labs.find((x) => x.id === m[1]) || ui.media.labs.find((x) => x.terms.includes(m[1]) || x.lessons.includes(m[1]));
+  if (hit) { $("#drawer").hidden = true; padForDrawer(); openLab(hit.id); }
+}
+/* notebook text -> HTML with clickable links and lab buttons */
+const linkify = (text) => esc(text).replace(/https:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`)
+  .replace(/play: lab (\w+)/g, (_, id) => `<button class="small" data-lab="${id}">play: lab ${id}</button>`);
+
+async function renderLearnPath(s, subs) {
+  closeLab();
   if (!ui.glossary) ui.glossary = await api("/api/glossary");
   const gl = ui.glossary, p = s.profile;
   const tips = s.guide.tips.map((t) => `<li>${esc(t)}</li>`).join("");
@@ -393,7 +426,7 @@ async function renderLearn(s) {
     <p class="small muted">Three questions on terms you haven't mastered yet. A term counts as mastered after two right answers.</p>
     <h3>Shell challenges</h3>${chal || '<p class="empty small">Your mentor sends one every few weeks.</p>'}</div>`;
   const notebook = s.notebook.slice().reverse().map((n) => `<button class="chip met ${n.status}" data-nb="${n.key}">${esc(n.name)}</button>`).join("");
-  const reader = ui.nbKey ? `<pre class="plain" style="margin-top:10px">${esc(ui.nbText)}</pre>` : "";
+  const reader = ui.nbKey ? `<pre class="plain" id="nb-reader" style="margin-top:10px">${linkify(ui.nbText)}</pre>` : "";
   const nbCard = `<div class="card"><div class="card-head"><h2>Founder's Notebook</h2><span class="small muted">${s.notebook.length} entries this run · also files in ~/company/notebook</span></div>
     <div class="chips">${notebook || '<span class="empty">Empty so far.</span>'}</div>${reader}</div>`;
   const tiers = gl.tiers.map((t) => {
@@ -406,7 +439,7 @@ async function renderLearn(s) {
     <p class="small"><span class="chip mastered">mastered</span> <span class="chip practiced">practiced</span> <span class="chip seen">seen</span> <span class="chip unseen">not met yet</span></p>
     <p class="small muted">Unmarked terms are principles: true in any year, learn them once. <b>~</b> current practice: the problem is permanent, tools change. <b>§</b> law &amp; numbers: dated - re-check before acting.</p>
     ${tiers}<h3 style="margin-top:12px">Shell skills</h3><div class="chips">${lessons}</div></div>`;
-  $("#view-learn").innerHTML = `${renderMap(s)}<div class="grid g2"><div class="stack">${tutor}${practice}${nbCard}</div><div>${map}</div></div>`;
+  $("#view-learn").innerHTML = `<div class="subtabs">${subs}</div>${renderMap(s)}<div class="grid g2"><div class="stack">${tutor}${practice}${nbCard}</div><div>${map}</div></div>`;
 }
 
 /* The Founder's map: the real-world journey, with "you are here" from the game state */
@@ -431,8 +464,11 @@ function renderMap(s) {
 async function openNotebook(key) {
   ui.nbKey = key;
   ui.nbText = (await api("/api/notebook?key=" + encodeURIComponent(key))).text;
+  ui.learnSub = "path";
   if (ui.tab !== "learn") switchTab("learn");
-  renderLearn(ui.state);
+  await renderLearn(ui.state);
+  const r = $("#nb-reader");
+  if (r) r.scrollIntoView({ block: "center" });
 }
 
 /* ------------------------------------------------------------------ TERMINAL */
@@ -555,7 +591,7 @@ function switchTab(tab) {
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   ["company", "agents", "terminal", "learn"].forEach((t) => ($("#view-" + t).hidden = t !== tab));
   if (tab === "terminal") { $("#drawer").hidden = true; padForDrawer(); setTimeout(() => $("#term-input").focus(), 20); }
-  if (tab === "learn") ui.glossary = null;
+  if (tab === "learn") ui.glossary = null; else closeLab();
   renderAll();
 }
 
@@ -583,8 +619,10 @@ document.addEventListener("click", async (e) => {
     return renderAgents(ui.state);
   }
   if (d.nb) return openNotebook(d.nb);
+  if (d.learn) { ui.learnSub = d.learn; ui.lab = null; closeLab(); return renderLearn(ui.state); }
+  if (d.lab !== undefined) return openLab(d.lab);
   if (d.map !== undefined) { ui.mapOpen = Number(d.map); return renderLearn(ui.state); }
-  if ("gomap" in d) { ui.mapOpen = ui.state.map.here; switchTab("learn"); window.scrollTo(0, 0); return; }
+  if ("gomap" in d) { ui.learnSub = "path"; ui.mapOpen = ui.state.map.here; switchTab("learn"); window.scrollTo(0, 0); return; }
   if (d.try) { switchTab("terminal"); $("#term-input").value = d.try; return; }
   if (d.choice !== undefined) { closeModalIfQuestion(); return answer(Number(d.choice)); }
   if ("editSave" in d) { const v = $("#edit-text").value; closeModalIfQuestion(); return answer(v); }

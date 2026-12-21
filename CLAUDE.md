@@ -14,7 +14,9 @@ Non-negotiables from the spec:
 
 - The shell is the interface. No numbered menus as the main UI (arrow-key lists only for dialogue choices).
   The web UI (`--web`) is a second front end over the same engine: every button sends a real shell
-  command line and the UI shows it, so the shell stays the source of truth. Never add game logic in JS.
+  command line and the UI shows it, so the shell stays the source of truth. Never add game logic in JS. (The concept labs
+  are the one exception to "no maths in JS": they are teaching toys that never read or change game state,
+  beyond copying a few numbers from the snapshot.)
 - Implemented bash commands must match real bash: syntax, flags, error text.
 - Sandboxed: commands touch only the virtual filesystem. The only real files are in `~/.founders_sim/`
   (profile, save, history), overridable with `FOUNDERS_SIM_HOME`. The one real program the game runs is
@@ -33,7 +35,7 @@ Non-negotiables from the spec:
 pip install -r requirements.txt
 python3 -m founders_sim            # play (continues a save)
 python3 -m founders_sim --new --seed 3
-python3 -m pytest                  # 88 tests, about 5 seconds
+python3 -m pytest                  # 95 tests, about 5 seconds
 python3 -m founders_sim --web      # browser UI on http://localhost:8765
 ```
 
@@ -61,6 +63,7 @@ founders_sim/
     research.py       researched 'go deeper' text + source ids per term (applied to TERMS at import)
     sources.py        every source (title, url, official/report/guide) and the CHECKED month
     founder_map.py    the Founder's map: 7 real-world phases, Italy/EU, with 'you are here' (`map`)
+    media.py          watch & play: text of the 18 concept labs + 35 checked video/interactive links (data)
     bash_lessons.py   the bash curriculum: 38 lessons + man pages (data)
     notebook.py       unlocking terms/lessons, notebook and glossary screens
     profile.py        persistent learner profile (mastery across runs)
@@ -85,6 +88,7 @@ founders_sim/
                       when the game asks a question, so the browser can answer it in a second request
     state.py          snapshot(): the whole game state as JSON for the UI (no rules computed in JS)
     static/           index.html, style.css, app.js - vanilla JS, no build step
+                      labs-core.js (toolbox: controls, canvas, chart, gallery), labs-startup/agents/shell.js, labs.css
   ui/
     io.py             IO abstraction: TerminalIO (real), ScriptedIO (tests), WebIO is in web/runner.py
     choices.py        arrow-key selection list
@@ -138,6 +142,12 @@ for files just read, and advances tutorial missions.
   `web/state.py::snapshot`, (3) a button in `static/app.js` that sends the command (`btn(label, cmd)` or
   `data-cmdtpl` for inputs). Questions (`io.choose/ask/edit`) work in the browser automatically.
   Check the UI with Playwright (`require('playwright')` works in node); look at screenshots, not only errors.
+- New concept lab: entry in `learn/media.py` (question, answer, challenge, what is simplified) + `LAB("id", ...)` in the
+  matching `static/labs-*.js`. A test fails if one exists without the other. Use `L.loop`/`L.wait` (they respect
+  reduced motion and stop when the lab closes) and the `--s1..--s4` colours. Check in Playwright that the challenge can
+  really be solved, in light, dark and at 375 px.
+- New video link: open it first and check the title and author; never add a URL from memory. Bump `VIDEOS_CHECKED`
+  when you re-check them all. Links only, no embeds (the game must work offline).
 - Sync: anything that writes the save (`save`, `quit`, end of run) should be followed by `sync.push()`.
   Sync must never crash or block the game: git errors become one warning line (30 s timeout,
   `GIT_TERMINAL_PROMPT=0`). Tests in `tests/test_sync.py` use a local bare repo as the remote.

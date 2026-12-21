@@ -110,7 +110,7 @@ def test_every_term_has_a_situation_that_unlocks_it():
     import glob
     import re
     from founders_sim.learn.situations import SITUATIONS
-    data_files = ("terms.py", "research.py", "sources.py")      # these mention every term; they unlock none
+    data_files = ("terms.py", "research.py", "sources.py", "media.py")      # these mention every term; they unlock none
     source = "".join(open(f).read() for f in glob.glob("founders_sim/**/*.py", recursive=True)
                      if not f.endswith(data_files))
     reachable = set(SITUATIONS) & set(TERMS)

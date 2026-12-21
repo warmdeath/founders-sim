@@ -175,6 +175,52 @@ def cmd_map(ctx: Ctx):
         ctx.line(line)
 
 
+def cmd_lab(ctx: Ctx):
+    """`lab`: the concept labs. The animations play in the browser UI; the
+    guess, the explanation and the challenge work here too."""
+    from ..learn import media
+    if not ctx.args:
+        for group, title in media.GROUPS.items():
+            ctx.line(title)
+            for lab in media.LABS.values():
+                if lab.group == group:
+                    ctx.line(f"  {lab.id:<10} {lab.icon} {lab.title}: {lab.metaphor}")
+        ctx.line("\nlab <name> asks you to guess first. The animations play in the browser: "
+                 "python3 -m founders_sim --web, then Learn > Concept lab.")
+        return 0
+    name = ctx.args[0].lower()
+    found = media.LABS.get(name) or next(iter(media.labs_for(name) + media.labs_for("sh_" + name)), None)
+    if not found:
+        ctx.err(f"lab: no lab about '{ctx.args[0]}' (type lab to list them, or videos {ctx.args[0]})")
+        return 1
+    guess = ctx.args[1] if len(ctx.args) > 1 else ""
+    if guess and (not guess.isdigit() or not 1 <= int(guess) <= len(found.options)):
+        return usage(ctx, f"lab {found.id} [1-{len(found.options)}]")
+    ctx.line(f"{found.icon} {found.title}\n{found.metaphor}\n\n{found.predict}")
+    for n, option in enumerate(found.options, 1):
+        ctx.line(f"  {n}. {option}")
+    if not guess:
+        ctx.line(f"\nGuess first: lab {found.id} <number>")
+        return 0
+    right = int(guess) - 1 == found.answer
+    ctx.line(f"\n{'Right.' if right else f'Not quite: it is {found.answer + 1}.'} {found.why}\n\nKEEP THIS: {found.takeaway}"
+             f"\n\nIN THE BROWSER (--web, Learn > Concept lab) you can move it yourself. Challenge: {found.challenge}")
+    return 0
+
+
+def cmd_videos(ctx: Ctx):
+    """`videos`: hand-picked videos and interactive pages, all or about one topic."""
+    from ..learn import media
+    found = media.find_videos(" ".join(ctx.args)) if ctx.args else list(media.VIDEOS.values())
+    if not found:
+        ctx.err(f"videos: nothing about '{' '.join(ctx.args)}'")
+        return 1
+    for v in found:
+        ctx.line(f"[{v.kind}] {v.title} - {v.who}{' (in Italian)' if v.lang == 'it' else ''}\n    {v.url}\n    {v.why}")
+    ctx.line(f"\n{len(found)} link(s), opened and checked in {media.VIDEOS_CHECKED}.")
+    return 0
+
+
 def cmd_goals(ctx: Ctx):
     for line in engine.goals_lines(S(ctx).game):
         ctx.line(line)
@@ -831,7 +877,7 @@ def cmd_help(ctx: Ctx):
         ("Customers", ["idea", "interview", "growth", "price", "ads", "content", "launch", "outbound", "sales"]),
         ("Product & agents", ["spec", "agent", "review", "merge", "fix", "refactor", "upgrade"]),
         ("Money & people", ["deck", "network", "pitch", "ts", "captable", "waterfall", "loan", "mna", "hire", "fire"]),
-        ("Learning", ["tutor", "notebook", "glossary", "quiz", "challenges", "answer", "man", "help"]),
+        ("Learning", ["tutor", "notebook", "glossary", "lab", "videos", "quiz", "challenges", "answer", "man", "help"]),
         ("Game", ["save", "quit"]),
     ]
     t = Table.grid(padding=(0, 2))
@@ -927,6 +973,14 @@ GAME_MAN = {
     "notebook": ("notebook - the Founder's Notebook", "notebook | notebook <term> | notebook search <text>   (alias: nb)",
                  "Everything you've been taught in this run. Entries are also files in ~/company/notebook."),
     "glossary": ("glossary - curriculum map", "glossary   (alias: gl)", "All terms by stage, coloured by mastery across all your runs."),
+    "lab": ("lab - concept labs: guess, then see the idea move", "lab | lab <name or term> [your guess]",
+            "18 small animations for ideas that are easier to see than to read: the leaky bucket (churn), the runway, "
+            "dilution, the exit waterfall, the agentic loop, prompt injection, pipes, chmod... `lab churn` finds the lab "
+            "about a term. Guess before you play: that is what makes it stick. The animations need the browser "
+            "(python3 -m founders_sim --web). Free, costs no hours."),
+    "videos": ("videos - hand-picked videos and interactive pages", "videos | videos <term or word>",
+               "Links to people who explain an idea better than text can, sorted by topic: `videos safe`, `videos pipe`, "
+               "`videos interactive`. Pipe it: `videos | grep -i git`."),
     "tutor": ("tutor - what to learn next", "tutor   (alias: todo)", "Suggests the next shell skill, the most urgent company issue and vocabulary to practise."),
     "quiz": ("quiz - practise vocabulary", "quiz", "1 hour of office hours with your advisor: three questions on terms you haven't mastered."),
     "challenges": ("challenges - shell puzzles", "challenges", "Lists shell challenges from your mentor."),
@@ -946,6 +1000,7 @@ def _man_text(name: str) -> str:
 
 # ----------------------------------------------------------- tab completion
 def _complete_table(s: Session) -> dict:
+    from ..learn.media import LABS, VIDEOS
     g = s.game
     runs = lambda: [r.id for r in g.runs if not r.merged and not r.discarded]
     return {
@@ -961,6 +1016,7 @@ def _complete_table(s: Session) -> dict:
         "loan": lambda: ["apply"] + [o.key for o in g.loan_offers.values() if o.status == "open"],
         "mna": lambda: ["explore", "show", "negotiate", "accept", "decline"],
         "map": lambda: ["1", "2", "3", "4", "5", "6", "7", "sources"],
+        "lab": lambda: list(LABS), "videos": lambda: sorted({t for v in VIDEOS.values() for t in v.terms + v.lessons}),
         "idea": lambda: ["pick"],
         "spec": lambda: ["new", "check"] + [f.key for f in g.features.values() if f.known and not f.shipped],
         "agent": lambda: ["run", "status", "models", "discard", "--agents", "--model", "fast", "smart"],
@@ -974,7 +1030,7 @@ def register_game_commands(sh: Shell, s: Session) -> None:
     from ..learn.bash_lessons import EXTRA_MAN
     sh.session = s
     table = [
-        ("status", cmd_status, ("st",)), ("goals", cmd_goals, ("win",)), ("map", cmd_map, ("journey",)), ("metrics", cmd_metrics, ("m",)), ("next", cmd_next, ("week",)),
+        ("status", cmd_status, ("st",)), ("goals", cmd_goals, ("win",)), ("map", cmd_map, ("journey",)), ("lab", cmd_lab, ("labs",)), ("videos", cmd_videos, ("video",)), ("metrics", cmd_metrics, ("m",)), ("next", cmd_next, ("week",)),
         ("rest", cmd_rest, ()), ("crunch", cmd_crunch, ()), ("idea", cmd_idea, ("ideas",)),
         ("interview", cmd_interview, ()), ("price", cmd_price, ()), ("ads", cmd_ads, ()),
         ("content", cmd_content, ()), ("growth", cmd_growth, ("funnel",)), ("launch", cmd_launch, ()), ("outbound", cmd_outbound, ()),

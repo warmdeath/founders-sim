@@ -237,6 +237,8 @@ To get the newest version of the game later, run `git pull` inside the folder.
 | `status`, `metrics`, `dash` | how the company is doing (`dash` is full screen, `q` to leave) |
 | `goals` | the three ways to win this run, and how far you are |
 | `map` | the Founder's map: how the real journey works, phase by phase, and where you are (`map sources` lists every source) |
+| `lab` | 18 concept labs: guess, then see the idea move (`lab churn` finds the one about churn; the animations play in the browser) |
+| `videos` | hand-picked videos and interactive pages (`videos safe`, `videos pipe`) |
 | `growth` | where customers come from and why they leave |
 | `next` | end the week |
 | `notebook`, `glossary` | everything you have learned / the whole curriculum |
@@ -287,7 +289,7 @@ The app has the same company in four workspaces:
 | **Company** | dashboard and charts, the three ways to win, customers and pricing, the sales pipeline, investors, term sheets, cap table, loans, team, inbox |
 | **Agents** | the roadmap, a spec editor with `spec check`, running agents, their reports and test logs, review and merge, workflow upgrades |
 | **Terminal** | the real simulated shell over the same company folder |
-| **Learn** | the Founder's map (the real journey of a solo founder, and where you are), the tutor, practice quiz, shell challenges, the Founder's Notebook and the whole curriculum |
+| **Learn** | the Founder's map (the real journey of a solo founder, and where you are), the tutor, practice quiz, shell challenges, the Founder's Notebook and the whole curriculum. Two more pages: **Concept lab** (18 playable animations) and **Videos** |
 
 Every button runs a real shell command, and the app shows you which one ("You ran `interview maria`"),
 so the terminal keeps teaching you while you click. Terminal and web share one save: you can switch
