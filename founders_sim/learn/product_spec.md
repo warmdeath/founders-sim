@@ -4,6 +4,7 @@ Lock in: write to the person you will be after the exam. Do the work. Open it.
 
 ## Who it is for
 Students with an exam date and trouble keeping going. First user: me.
+Everything in the app is in simple English, because the first testers find it online.
 
 ## How it works
 1. LOCK IN. Enter the exam, its date and what there is to study. Write two short letters
@@ -48,6 +49,13 @@ If the days left are not enough for everything, it says so and asks what to drop
 Friends who lock in a letter for you (next version), accounts, payments, an app store,
 grades, ranking against others.
 
+## How people find it
+Short videos of my own exams, no ads: sealing the letters, a comeback day, opening them.
+Never show what a letter says unless I chose that before filming. No other person's face or
+letter without their yes. Until the app is online, the videos invite people to try it on paper.
+
 ## How I will know it works
-- Three people write a letter on paper and keep to their plan until the exam.
-- Afterwards at least two of them talk about the letter without being asked.
+- I keep to my own plan for all my exams, and opening the letter feels like something.
+- Strangers ask where they can get it. Views alone don't count.
+- Ten strangers seal a letter for a real exam, and at least five come back to open it.
+  (My first guess at good numbers: change them when I know more.)

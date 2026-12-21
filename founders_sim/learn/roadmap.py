@@ -173,7 +173,7 @@ STAGES = [
     Stage(6, "Going live", "A theatre: you rehearse on a stage before the audience comes in.",
           "Put it on the internet, and take a bad version back in a minute.",
           "Test and live are separate; secrets are not code; every release can be undone.", "Vercel, environment variables, a domain",
-          yours="the planner on its own address, for you and the first students"),
+          yours="the planner on its own address, for you and the first strangers who come from your videos"),
     Stage(7, "Money and customers", "A shop till: it must be right every time, also when the queue is long.",
           "Take payments, send email, and see what people do.",
           "Machines send messages twice or late: plan for it. Collect only the data you need.",
