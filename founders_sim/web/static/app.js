@@ -391,7 +391,7 @@ const SHELF = {
   practice: "Current practice - the problem is permanent, the tools change",
   rules: "Law & numbers - dated; re-check the official source before acting",
 };
-const LEARN_SUBS = [["path", "Map & notebook"], ["labs", "🎛 Concept lab"], ["videos", "▶ Videos"]];
+const LEARN_SUBS = [["path", "Map & notebook"], ["course", "🧗 Course"], ["labs", "🎛 Concept lab"], ["videos", "▶ Videos"]];
 async function renderLearn(s) {
   if (!ui.media) ui.media = await api("/api/media");
   if (activeLab && ui.learnSub === "labs" && activeLab.meta.id === ui.lab && $("#learn-body")) return;   // don't restart a lab being played
@@ -399,7 +399,8 @@ async function renderLearn(s) {
   if (ui.learnSub === "path") return renderLearnPath(s, subs);
   $("#view-learn").innerHTML = `<div class="subtabs">${subs}</div><div id="learn-body"></div>`;
   const body = $("#learn-body");
-  if (ui.learnSub === "videos") renderVideos(body, ui.media, s);
+  if (ui.learnSub === "course") { closeLab(); body.innerHTML = renderCourse(s); }
+  else if (ui.learnSub === "videos") renderVideos(body, ui.media, s);
   else if (ui.lab) renderLab(body, ui.media, ui.lab, s);
   else renderLabGallery(body, ui.media);
 }
@@ -458,6 +459,32 @@ async function renderLearnPath(s, subs) {
     <p class="small muted">Unmarked terms are principles: true in any year, learn them once. <b>~</b> current practice: the problem is permanent, tools change. <b>§</b> law &amp; numbers: dated - re-check before acting.</p>
     ${tiers}<h3 style="margin-top:12px">${subjectTag("terminal")} Shell skills</h3><div class="chips">${lessons}</div></div>`;
   $("#view-learn").innerHTML = `<div class="subtabs">${subs}</div>${renderMap(s)}<div class="grid g2"><div class="stack">${tutor}${practice}${nbCard}</div><div class="stack">${map}</div></div>`;
+}
+
+/* The course: nine stages, half simulator, half the player's own computer */
+function renderCourse(s) {
+  const c = s.course;
+  if (ui.stage === undefined) ui.stage = Math.max(0, c.stages.findIndex((x) => x.missions.some((m) => m.id === c.next)));
+  const st = c.stages[ui.stage], p = st.progress;
+  const steps = c.stages.map((x, i) => `<button class="mapstep ${i === ui.stage ? "open" : ""} ${x.state === "ready" ? "here" : ""}" data-stage="${i}">
+      <span class="n">${x.n}</span><span>${esc(x.title)}${x.state === "ready" ? "" : `<br><span class="small muted">${x.state === "planned" ? "planned" : "simulator only"}</span>`}</span></button>`).join("");
+  const mark = (ok) => `<span class="${ok ? "good" : "muted"}">${ok ? "✔" : "○"}</span>`;
+  const missions = st.missions.map((m) => `<details class="list-item" ${m.id === c.next ? "open" : ""}><summary>${mark(m.done)} <b>${m.id} · ${esc(m.title)}</b></summary>
+      <p class="small">${esc(m.why)}</p><ol class="coursesteps">${m.steps.map((x) => `<li>${/^[a-z]/.test(x) ? `<code>${esc(x.split(/\s+# /)[0])}</code> <span class="small muted">${esc(x.split(/\s+# /)[1] || "")}</span>` : esc(x)}</li>`).join("")}</ol>
+      <p class="small"><b>Proof.</b> ${esc(m.ask)}</p>${m.done ? pill("done", "good") : btn("I did it: paste the proof", `course done ${m.id}`, { cls: "small" })}</details>`).join("");
+  const drills = st.drills.map((d) => `<div class="list-item"><div class="spread"><span>${mark(d.done)} <b>${d.id} · ${esc(d.title)}</b></span>${btn(d.open ? "Start over" : "Start", `course drill ${d.id}`, { cls: "small" })}</div></div>`).join("");
+  const lessons = st.lessons.map((l) => `<div class="spread small courselesson"><span>${mark(["practiced", "mastered"].includes(l.status))} ${esc(l.title)}</span>
+      <button class="small ghost" data-try="${esc(l.try)}">Try</button></div>`).join("");
+  const src = st.sources.length ? `<details><summary class="small">Sources</summary><ul class="small">${st.sources.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a></li>`).join("")}</ul></details>` : "";
+  const soon = '<p class="empty small">Planned, not built yet.</p>';
+  return `<div class="card founder-map"><div class="card-head"><h2>The course</h2><span class="small muted">half here, half on your own laptop · terminal: <code>course</code></span></div>
+    <div class="mapsteps coursemap">${steps}</div>
+    <h3>Stage ${st.n}: ${esc(st.title)}</h3><p><i>${esc(st.picture)}</i></p><p>${esc(st.goal)}</p>
+    <p class="small"><b>What lasts:</b> ${esc(st.lasts)}<br><b>Tools we use for it now:</b> ${esc(st.tools)}${st.game ? `<br><b>In the game:</b> ${esc(st.game)}` : ""}</p>${src}</div>
+    <div class="grid g2"><div class="stack"><div class="card"><div class="card-head"><h2>On your own laptop</h2><span class="small">${p.missions}/${p.missions_total}</span></div>
+      ${missions ? `<p class="small muted">Type these in your real terminal. The game cannot see your computer; you paste one line back, and it is not kept.</p>${missions}` : soon}</div></div>
+    <div class="stack"><div class="card"><div class="card-head"><h2>Drills in the simulator</h2><span class="small">${p.drills}/${p.drills_total}</span></div>${drills || soon}</div>
+      <div class="card"><div class="card-head"><h2>Lessons in the simulator</h2><span class="small">${p.lessons}/${p.lessons_total}</span></div>${lessons || soon}</div></div></div>`;
 }
 
 /* The Founder's map: the real-world journey, with "you are here" from the game state */
@@ -558,7 +585,7 @@ function openQuestion(q) {
     openModal(q.title, `${lastLines}<div class="choices">${q.options.map((o, i) => `<button data-choice="${i}" class="${i === ui.focus ? "focus" : ""}"><span class="muted">${i + 1}.</span> ${esc(o)}</button>`).join("")}</div>
       <p class="small muted">↑/↓ and Enter, or press a number.</p>`);
   } else if (q.kind === "ask") {
-    openModal(q.title, `${lastLines}<form id="ask-form" class="row" style="margin-top:12px"><input id="ask-input" style="flex:1" autocomplete="off" placeholder="your answer, e.g. 12k, 8%, 3.5"><button class="primary">Answer</button></form>`);
+    openModal(q.title, `${lastLines}<form id="ask-form" class="row" style="margin-top:12px"><input id="ask-input" style="flex:1" autocomplete="off" placeholder="${/^Paste/.test(q.title) ? "paste here" : "your answer, e.g. 12k, 8%, 3.5"}"><button class="primary">Answer</button></form>`);
     setTimeout(() => $("#ask-input").focus(), 30);
   } else if (q.kind === "edit") {
     openModal("Editing " + q.title, `<textarea class="spec" id="edit-text">${esc(q.text)}</textarea><div class="row" style="margin-top:8px"><button class="primary" data-edit-save>Save</button><button data-edit-cancel>Cancel</button></div>`);
@@ -639,6 +666,7 @@ document.addEventListener("click", async (e) => {
   if (d.nb) return openNotebook(d.nb);
   if (d.learn) { ui.learnSub = d.learn; ui.lab = null; closeLab(); return renderLearn(ui.state); }
   if (d.lab !== undefined) return openLab(d.lab);
+  if (d.stage !== undefined) { ui.stage = Number(d.stage); return renderLearn(ui.state); }
   if (d.map !== undefined) { ui.mapOpen = Number(d.map); return renderLearn(ui.state); }
   if ("gomap" in d) { ui.learnSub = "path"; ui.mapOpen = ui.state.map.here; switchTab("learn"); window.scrollTo(0, 0); return; }
   if (d.try) { switchTab("terminal"); $("#term-input").value = d.try; return; }

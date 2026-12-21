@@ -153,6 +153,10 @@ class Session:
             self.on_use("exit_status", True)
         if "--help" in words or (words and words[0] == "man"):
             self.on_use("man", True)
+        if "git" in line:
+            from . import codebase
+            if self.shell and self.shell.last_status == 0:
+                codebase.after_git(self, line)
         for lesson in self.pending_lessons:
             notebook.learn_bash(self, lesson)
         self.pending_lessons.clear()

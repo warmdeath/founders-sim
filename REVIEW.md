@@ -192,7 +192,7 @@ Equity (shares) → Investor → Friends and family round → Angel investor →
 
 Income statement (P&L) → EBITDA / operating profit → Depreciation and amortisation → Net income (the bottom line) → Company taxes in Italy (IRES, IRAP) and dividends → Paying yourself: salary, contributions (INPS) → Cash flow → Balance sheet → Working capital → Deferred revenue → Debt financing → Principal → Interest and APR → Amortization (loan repayment schedule) → Collateral → Personal guarantee → Limited liability → Covenant → Debt service coverage (DSCR) → Revenue-based financing (RBF) → Venture debt → Warrant → Revenue multiple → DCF (discounted cash flow) → Exit → Acquisition (M&A) → LOI (letter of intent) → Acquihire → Liquidation waterfall → Earn-out → IPO (initial public offering) → Operating leverage → Control
 
-### Bash (38 lessons)
+### Bash (38 lessons, plus 12 git lessons)
 
 Each lesson has an explanation, examples, a tip for working with coding agents, a suggested command to
 try, and (for commands) a `man` page. Lessons unlock the first time you use the command successfully;
@@ -302,3 +302,22 @@ details of the 2026 Smart&Start decree, and the exact Official Journal dates of 
   were not watched from start to end. Khan Academy's own site and Carta block automated checks, so Khan videos are linked
   on YouTube and the Carta article was left out. One link is Italian and commercial (Fiscozen) and is labelled as such.
 - 160 of 215 terms have a lab or a video. The rest are mostly definitions that a picture doesn't improve.
+
+## The course and git (stage 2 of 9)
+
+The learner asked for "everything that makes a solo founder's workflow with today's AI tools work, nose to tail", as a course that is
+half simulator, half real project. `learn/roadmap.py` holds nine stages. Built so far: stage 1 (simulator half) and stage 2 (git) in full.
+Stages 3-9 are shown as planned.
+
+Decisions:
+- Git is a real implementation of the object model, not a set of canned answers: blob, tree and commit ids equal real git's. That makes
+  the lesson "same content, same id, everywhere" checkable, and lets the game verify a mission on a laptop it cannot see.
+- The product's code lives in `product/code`. Agent runs are branches, bugs are readable lines, a review is a commit. `merge` merges and
+  releases; merging by hand with `git merge` does not release, which is the lesson.
+- Missions are checked by one pasted line. 2.2 and 2.3 are computed; the others check the form and trust the learner.
+
+Simplified: objects are not compressed; only the top .gitignore is read; no rebase, worktree, partial staging or network; renames show as
+delete + add; a conflicting `git revert` changes nothing; `git diff` during a conflict is not the combined (`++`) form; the generated code
+never runs; `fix` does not change it.
+
+Ideas: let a bug count as fixed when the player repairs it by hand on the agent's branch; `git worktree`; stage 3 next.

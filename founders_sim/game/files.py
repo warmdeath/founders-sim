@@ -43,7 +43,9 @@ MONEY AND CUSTOMERS
 AGENTS
 - An agent run finishes instantly; real runs take minutes to hours and you can watch and steer them.
 - `spec check` scores a spec's STRUCTURE, not whether the idea in it is good.
-- Bugs are counted, not real code. Review finds and fixes in one step.
+- The code in product/code is written from templates and never runs; a real feature is many times larger.
+  The bugs in it are real mistakes you can find by reading. Review finds and fixes in one step.
+- `fix` lowers the number of live bugs; it does not change the code in product/code.
 
 FUNDING AND DEBT
 - SAFEs convert at the lower of the cap price and the discounted price, measured on pre-round shares
@@ -58,7 +60,9 @@ THE SHELL
   (pitch, agent, next...) exist only here: `which pitch` shows /opt/founders-sim/bin, and the last part of
   `man pitch` says what you would do in real life.
 - Real bash syntax for what is implemented. Not implemented: while/case/functions, $((arithmetic)),
-  here-documents, job control (&), sed/awk beyond the basics, and real programs like git or python.
+  here-documents, job control (&), sed/awk beyond the basics, and real programs like python.
+- git here computes the same ids as real git and gives the same answers, but stores objects as readable
+  text (real ones are compressed) and has no network, rebase, worktree or partial staging. See `man git`.
 - `nano` here is a simple editor; real nano saves with Ctrl+O and exits with Ctrl+X.
 
 HOW LONG WHAT YOU LEARN STAYS TRUE (the LASTS line of each notebook entry)
@@ -111,6 +115,8 @@ def setup(s: Session) -> None:
           f"Name: {person.name}\nRole: {person.role}\nCost: {money(person.weekly_cost)} per week\nEquity: {equity}\n\n"
           f"{person.blurb}\n\nTo hire:  hire team/candidates/{person.key}.txt\n")
     w(s, "notebook/000_what_is_simplified.md", SIMPLIFIED, RO)
+    from . import codebase
+    codebase.ensure(s)
     w(s, "reports/README.txt", "A place for your own scripts and reports. Nothing here is managed by the game.\n")
     s.mail("Nora (your mentor)", "Welcome - read me first",
            f"Hi! I'm Nora. I've started three companies (one worked). I'll check in by email.\n\n"
@@ -185,6 +191,7 @@ def write_run(s: Session, run, info: dict) -> None:
     feature = g.features[run.feature]
     base = f"agents/runs/{run.id}"
     s.fs.mkdir(f"{COMPANY}/{base}", parents=True)
+    from . import codebase
     n_tests = 6 + 2 * max(1, info["tasks"]) + (10 if g.has("tests") else 0)
     failing = [b for b in run.bugs if b.visible_in_tests]
     log = [f"$ run-tests --feature {run.feature}", f"collected {n_tests} tests", ""]
@@ -214,15 +221,13 @@ def write_run(s: Session, run, info: dict) -> None:
                f"  merge {run.id}         (ships it - with whatever is still wrong)"]
     w(s, f"{base}/report.md", "\n".join(report) + "\n")
     files_changed = 2 + int(run.work_done * feature.complexity / 4)
-    diff = [f" {files_changed} files changed, {int(run.work_done * feature.complexity * 23)} insertions(+), "
-            f"{int(run.work_done * feature.complexity * 4)} deletions(-)", ""]
-    diff += [f" src/{run.feature}/{name}.py | {10 + 7 * i} +++" for i, name in
-             enumerate(["core", "api", "models", "utils", "views", "sync"][:files_changed])]
+    diff = [f"# The same as:  cd product/code && git diff main...{codebase.branch_of(run)}"]
     if any(b.kind == "conflict" for b in run.bugs):
-        diff.append(" WARNING: overlapping edits by different agents in src/" + run.feature + "/core.py")
+        diff.append("# WARNING: overlapping edits by different agents in src/" + run.feature + "/core.py")
     if halluc:
-        diff.append(" note: `client.auto_sync_all` is not defined anywhere in the SDK or this codebase")
-    w(s, f"{base}/diff.patch", "\n".join(diff) + "\n")
+        diff.append("# note: `client.auto_sync_all` is not defined anywhere in the SDK or this codebase")
+    patch = codebase.record_run(s, run, info["sections"].get("Tasks", []), files_changed)
+    w(s, f"{base}/diff.patch", "\n".join(diff) + "\n\n" + patch)
     if g.has("planning"):
         tasks = info["sections"].get("Tasks", []) or ["(no tasks in spec - the agent made up its own plan)"]
         w(s, f"{base}/plan.md", f"# Plan for {feature.title}\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(tasks, 1))
@@ -232,7 +237,11 @@ def write_run(s: Session, run, info: dict) -> None:
 
 
 def write_run_review(s: Session, run, found) -> None:
+    from . import codebase
     base = f"agents/runs/{run.id}"
+    patch = codebase.commit_fixes(s, run, found)
+    if patch:
+        w(s, f"{base}/diff.patch", f"# After your review. The same as:  cd product/code && git diff main...{codebase.branch_of(run)}\n\n" + patch)
     lines = [f"# Review of {run.id} ({run.review})", ""]
     lines += [f"- FIXED [{b.kind}] {b.text}" for b in found] or ["- nothing found this time"]
     lines += ["", "A review that finds nothing does not prove there is nothing."]

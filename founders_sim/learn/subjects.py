@@ -103,6 +103,7 @@ COMMANDS: dict[str, tuple[str, str]] = {
     "next": ("", "Time passes by itself."),
     "tutor": ("", "It guides you through this game."),
     "notebook": ("", "Keep your own notes as text files: `grep -ri runway notes/` works on any computer."),
+    "course": ("", "It leads out of this game: its missions happen in your own terminal and on GitHub."),
     "glossary": ("", "It shows your progress in this game."),
     "lab": ("", "It belongs to the lessons of this game."),
     "videos": ("", "The links it prints are real: open them in any browser."),

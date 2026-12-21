@@ -31,6 +31,7 @@ class Profile:
     scenarios: dict[str, int] = field(default_factory=dict)  # scenario id -> times played
     endings: list[dict] = field(default_factory=list)
     next_focus: list[str] = field(default_factory=list)
+    course: list[str] = field(default_factory=list)       # real-life missions done (see roadmap.py)
 
     # ------------------------------------------------------------ terms
     def _term(self, term: str) -> dict:

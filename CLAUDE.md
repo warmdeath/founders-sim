@@ -35,7 +35,7 @@ Non-negotiables from the spec:
 pip install -r requirements.txt
 python3 -m founders_sim            # play (continues a save)
 python3 -m founders_sim --new --seed 3
-python3 -m pytest                  # 103 tests, about 5 seconds
+python3 -m pytest                  # 121 tests, about 13 seconds
 python3 -m founders_sim --web      # browser UI on http://localhost:8765
 ```
 
@@ -57,6 +57,8 @@ founders_sim/
     parser.py         tokenizer + recursive-descent parser (quotes, pipes, redirects, for/if)
     interpreter.py    Shell: expansion, globbing, pipelines, redirection, aliases, scripts, hooks
     coreutils.py      simulated unix commands (ls, cat, grep, sort, find, chmod, ...)
+    gitcore.py        git's object store, index, branches, diff and three-way merge on the virtual filesystem
+    gitcmd.py         the `git` command line: one function per subcommand, real git's wording
     completion.py     Tab completion (commands, paths, game entities)
   learn/
     terms.py          THE VOCABULARY CURRICULUM: 215 ordered terms + DEEPER notes (data)
@@ -64,7 +66,10 @@ founders_sim/
     sources.py        every source (title, url, official/report/guide) and the CHECKED month
     founder_map.py    the Founder's map: 7 real-world phases, Italy/EU, with 'you are here' (`map`)
     media.py          watch & play: text of the 18 concept labs + 35 checked video/interactive links (data)
-    bash_lessons.py   the bash curriculum: 38 lessons + man pages (data)
+    bash_lessons.py   the terminal curriculum: 50 lessons (38 shell, 12 git) + man pages (data)
+    git_lessons.py    text of the 12 git lessons (added to LESSONS by bash_lessons.py)
+    roadmap.py        THE COURSE: 9 stages; lessons + drills here, missions on the player's own computer (`course`)
+    drills.py         four git disasters in practice repositories (challenges g1-g4, `course drill g1`)
     subjects.py       the three subjects (TERMINAL / AGENTS / STARTUP): labels, colours, and every game command's
                       subject + real-life equivalent
     notebook.py       unlocking terms/lessons, notebook and glossary screens
@@ -81,6 +86,7 @@ founders_sim/
     funding.py        cap table, pitch, term sheets, loans, hiring/vesting, acquisitions
     events.py         random world events, mentor emails, decision replies
     quiz.py           questions asked by investors/bankers/advisor
+    codebase.py       product/code: each agent run is a branch, bugs are real lines, `merge` = merge + release
     files.py          mirrors game state into files in the virtual filesystem
     commands.py       the game commands and their man pages
     debrief.py        endings, debrief, planning the next run
@@ -132,6 +138,13 @@ for files just read, and advances tutorial missions.
   `ScriptedIO` (or a pseudo-terminal) and read the output.
 - New bash command → implement in `coreutils.py` with real flags and error messages, add a `Lesson`
   (or an `EXTRA_MAN` entry) and a test in `tests/test_shell.py`.
+- Git: ids and messages must equal real git's. `tests/test_git.py` runs the same scripts through both; add a step there for
+  every new subcommand, option or message. No network in the sim: push/clone point to `course 2`.
+- product/code is a teaching view: `codebase.py` never uses `game.rng`, and git trouble (deleted .git, dirty files) gives a note, never
+  an error. A new bug text in `agents.BUG_TEXTS` needs its code in `codebase.BUGS` (test).
+- The course: a stage is `ready` only when it has real missions; otherwise it says 'planned'. Never let the game look at the real
+  disk. Proof is one pasted line without private data, better one the game can compute (a git id); store only that it is done. Check
+  tool instructions against official docs and add them to `sources.py`. In steps, notes go after `# ` so a copied line still runs.
 - Subjects: one game, three labelled skills. Only `learn/subjects.py` decides what belongs where; screens call `tag()`.
   Always show the word, never colour alone. Real bash output stays authentic: never add labels to `man grep` or `which ls`.
   Agent challenges (a1...) use their own files in `agents/practice/` and never touch the player's runs.

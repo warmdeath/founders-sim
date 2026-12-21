@@ -81,7 +81,6 @@ NOT_SIMULATED = {
     "vim": "no vim here - use `nano <file>` or `echo 'text' >> file`.",
     "vi": "no vi here - use `nano <file>` or `echo 'text' >> file`.",
     "code": "no VS Code in the sim - use `nano <file>`.",
-    "git": "git is real-terminal only (see README). In the sim your work is saved with `save`.",
     "python": "there is no Python inside the sim; you direct agents instead: try `agent --help`.",
     "python3": "there is no Python inside the sim; you direct agents instead: try `agent --help`.",
     "sudo": "you are the founder: you already have all the power (and all the blame). No sudo needed.",

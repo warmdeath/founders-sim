@@ -17,14 +17,14 @@ from rich.text import Text
 
 from ..vfs import COMPANY, VFSError
 from ..shell.interpreter import Ctx, Shell
-from ..learn import notebook, missions, situations
+from ..learn import notebook, missions, roadmap, situations
 from ..learn.terms import TERMS
 from ..learn.bash_lessons import LESSONS
 from ..learn.subjects import SUBJECTS, manual_section, tag
 from .state import STAGES
 from .scenarios import scenario_of, shown_ideas
 from .session import Session, money
-from . import engine, agents, customers, funding, events, quiz, files
+from . import engine, agents, codebase, customers, funding, events, quiz, files
 
 
 def S(ctx: Ctx) -> Session:
@@ -176,6 +176,122 @@ def cmd_map(ctx: Ctx):
         return 0
     for line in founder_map.overview_lines(s.game):
         ctx.line(line)
+
+
+def cmd_course(ctx: Ctx):
+    """`course`: the nine stages, their missions on your own computer, and the drills here."""
+    s = S(ctx)
+    args = list(ctx.args)
+    if not args:
+        return course_overview(ctx, s)
+    if args[0] == "drill":
+        return course_drill(ctx, s, args[1] if len(args) > 1 else "")
+    if args[0] == "done":
+        return course_done(ctx, s, args[1] if len(args) > 1 else "", " ".join(args[2:]))
+    if args[0] in roadmap.MISSIONS:
+        return course_mission(ctx, s, roadmap.MISSIONS[args[0]])
+    if args[0].isdigit() and 1 <= int(args[0]) <= len(roadmap.STAGES):
+        return course_stage(ctx, s, roadmap.STAGES[int(args[0]) - 1])
+    return usage(ctx, "course [stage | mission | done <mission> | drill <drill>]    for example: course 2, course 2.1, course drill g1")
+
+
+def course_overview(ctx: Ctx, s: Session) -> int:
+    ctx.line("The course: from your laptop to a company that runs by itself.")
+    ctx.line("Half in this simulator, half on your own computer, building one small real product.\n")
+    for st in roadmap.STAGES:
+        p = roadmap.progress(s.profile, st)
+        parts = [f"{p[k]}/{p[k + '_total']} {k}" for k in ("lessons", "drills", "missions") if p[k + "_total"]]
+        ctx.line(f" {st.n}  {st.title:<22}{', '.join(parts) if parts else 'planned'}" + ("   (missions planned)" if st.state == "sim only" else ""))
+    ctx.line("\n'planned' means not built yet. Open a stage:  course 2")
+    m = roadmap.next_mission(s.profile)
+    if m:
+        ctx.line(f"Next on your laptop:    course {m.id}   {m.title}")
+    return 0
+
+
+def _para(ctx: Ctx, label: str, text: str) -> None:
+    ctx.line(textwrap.fill(f"{label:<10}{text}", 78, subsequent_indent=" " * 10, break_on_hyphens=False, break_long_words=False))
+
+
+def course_stage(ctx: Ctx, s: Session, st) -> int:
+    from ..learn.sources import SOURCES
+    p = s.profile
+    ctx.line(f"Stage {st.n}: {st.title}\n")
+    for label, text in (("Picture", st.picture), ("Goal", st.goal), ("Lasts", st.lasts), ("Tools now", st.tools), ("In game", st.game)):
+        if text:
+            _para(ctx, label, text)
+    if st.state == "planned":
+        ctx.line("\nThis stage is planned, not built yet.")
+        return 0
+    mark = lambda ok: "✔" if ok else "○"
+    todo = [x for x in st.lessons if p.bash_status(x) not in ("practiced", "mastered")]
+    ctx.line(f"\nLESSONS here ({len(st.lessons) - len(todo)}/{len(st.lessons)}): you meet each one by using it")
+    for x in (st.lessons if len(st.lessons) <= 15 else todo[:8]):
+        ctx.line(f"  {mark(x not in todo)} {LESSONS[x].title:<46}{LESSONS[x].try_it if x in todo else ''}".rstrip())
+    if st.drills:
+        ctx.line("\nDRILLS here: small disasters, safe to fail")
+        for d in st.drills:
+            ctx.line(f"  {mark(p.mechanics.get('challenge_' + d))} {missions.BY_ID[d].title:<52}course drill {d}")
+    if st.missions:
+        ctx.line("\nMISSIONS on your own laptop")
+        for m in st.missions:
+            ctx.line(f"  {mark(m.id in p.course)} {m.title:<52}course {m.id}")
+    else:
+        ctx.line("\nMissions for your own laptop: planned, not built yet.")
+    if st.sources:
+        ctx.line("\nSources: " + "\n         ".join(SOURCES[x].url for x in st.sources))
+    return 0
+
+
+def course_mission(ctx: Ctx, s: Session, m) -> int:
+    done = m.id in s.profile.course
+    ctx.line(f"Mission {m.id}: {m.title}{'   ✔ done' if done else ''}\nIn your REAL terminal, not here. Leave the game open and use a second window.\n")
+    _para(ctx, "Why", m.why)
+    ctx.line()
+    for i, step in enumerate(m.steps, 1):
+        ctx.line(step_text(f"  {i}. ", step))
+    ctx.line()
+    _para(ctx, "Proof", m.ask)
+    ctx.line(f"          Then type here:  course done {m.id}")
+    return 0
+
+
+def step_text(start: str, step: str) -> str:
+    """Prose is wrapped; a line that begins with a command is left alone, so it can be copied."""
+    if len(start + step) <= 90 or not step[0].isupper():
+        return start + step
+    return textwrap.fill(start + step, 78, subsequent_indent=" " * len(start), break_on_hyphens=False, break_long_words=False)
+
+
+def course_done(ctx: Ctx, s: Session, mid: str, pasted: str) -> int:
+    m = roadmap.MISSIONS.get(mid)
+    if m is None:
+        return ctx.fail(f"{mid or '(nothing)'}: no such mission. `course 2` lists them")
+    if not pasted:
+        pasted = s.io.ask(f"{m.ask.rstrip('.')} (never paste passwords or keys):")
+    problem = roadmap.finish(s.profile, m, pasted)
+    if problem:
+        s.bad("Not yet. " + problem.replace("[", "\\["))
+        return 1
+    s.profile.save()
+    s.good(f"Mission {m.id} done, on a real computer: {m.title}.")
+    following = roadmap.next_mission(s.profile)
+    s.note(f"Next: `course {following.id}` - {following.title}" if following else
+           "That was the last mission built so far. The next stages are planned.")
+    return 0
+
+
+def course_drill(ctx: Ctx, s: Session, cid: str) -> int:
+    ch = missions.BY_ID.get(cid)
+    if ch is None or ch.setup is None:
+        return ctx.fail(f"{cid or '(nothing)'}: no such drill. Try: g1, g2, g3, g4")
+    missions.open_challenge(s, ch)
+    ctx.line(f"Drill {cid}: {ch.title}\n")
+    ctx.line(textwrap.fill(ch.text, 78, break_on_hyphens=False, break_long_words=False))
+    if "Then: answer" not in ch.text:
+        ctx.line(f"\nAnswer with:  answer {cid} <your answer>")
+    ctx.line("Stuck? A wrong answer gives a hint. Start over any time: course drill " + cid)
+    return 0
 
 
 def cmd_lab(ctx: Ctx):
@@ -529,7 +645,7 @@ def cmd_agent(ctx: Ctx):
         if total < 0.999:
             s.note("  One agent can only do so much in one run. After merging, run the spec again to finish it - "
                    "or use a bigger model / more agents (`man agent`).")
-        s.note(f"  Evidence is in agents/runs/{run.id}/ (report.md, tests.log, diff.patch). "
+        s.note(f"  Evidence is in agents/runs/{run.id}/ (report.md, tests.log, diff.patch); the code is on branch agent/{run.id} in product/code. "
                f"Next: `review {run.id}` then `merge {run.id}`.")
         if run.spec_score < 50:
             s.note("  The spec was weak, so expect more bugs and less done. `spec check` shows what to add.")
@@ -540,6 +656,9 @@ def cmd_agent(ctx: Ctx):
         if run is None or run.merged:
             return ctx.fail("no such unmerged run")
         run.discarded = True
+        branch = codebase.throw_away(s, run)
+        if branch:
+            s.note(f"(In git: `git branch -D {branch}`. A branch is only a label, so throwing work away takes no time.)")
         s.say(f"{run.id} thrown away. The compute money is gone; the lesson stays.")
         return 0
     if sub == "models":
@@ -883,7 +1002,7 @@ def cmd_help(ctx: Ctx):
         ("Customers", "startup", ["idea", "interview", "growth", "price", "ads", "content", "launch", "outbound", "sales"]),
         ("Product & agents", "agents", ["spec", "agent", "review", "merge", "fix", "refactor", "upgrade"]),
         ("Money & people", "startup", ["deck", "network", "pitch", "ts", "captable", "waterfall", "loan", "mna", "hire", "fire"]),
-        ("Learning", "", ["tutor", "notebook", "glossary", "lab", "videos", "quiz", "challenges", "answer", "help"]),
+        ("Learning", "", ["tutor", "course", "notebook", "glossary", "lab", "videos", "quiz", "challenges", "answer", "help"]),
         ("Game", "", ["save", "quit"]),
     ]
     t = Table.grid(padding=(0, 2))
@@ -980,6 +1099,12 @@ GAME_MAN = {
     "reply": ("reply - answer a decision email", "reply inbox/<file>", "Opens the choices for an email that needs a decision."),
     "notebook": ("notebook - the Founder's Notebook", "notebook | notebook <term> | notebook search <text>   (alias: nb)",
                  "Everything you've been taught in this run. Entries are also files in ~/company/notebook."),
+    "course": ("course - nine stages, half here, half on your own laptop",
+               "course | course <stage> | course <mission> | course done <mission> | course drill <drill>   (alias: roadmap)",
+               "The road from a laptop to a company that runs by itself. Each stage has lessons and drills in this simulator, and "
+               "missions in your REAL terminal that build one small real product. `course 2.1` shows a mission; when it is done, "
+               "`course done 2.1` asks you to paste one line as proof. The game cannot see your computer and does not keep what you "
+               "paste. Never paste passwords or keys. `course drill g1` sets up a small disaster to practise on."),
     "glossary": ("glossary - curriculum map", "glossary [terminal|agents|startup]   (alias: gl)",
                  "Your progress in each of the three subjects, then every term by stage, coloured by mastery across all your "
                  "runs. Name a subject to see only that one."),
@@ -1014,6 +1139,16 @@ def _man_text(name: str) -> str:
 
 
 # ----------------------------------------------------------- tab completion
+def _git_words(s: Session) -> list[str]:
+    """Tab after `git`: subcommands and the branches of the repository you stand in."""
+    from ..shell import gitcmd, gitcore
+    try:
+        branches = gitcore.Repo.find(s.fs, s.shell.cwd).branches()
+    except gitcore.GitError:
+        branches = []
+    return gitcmd.subcommands() + branches
+
+
 def _complete_table(s: Session) -> dict:
     from ..learn.media import LABS, VIDEOS
     g = s.game
@@ -1032,6 +1167,8 @@ def _complete_table(s: Session) -> dict:
         "mna": lambda: ["explore", "show", "negotiate", "accept", "decline"],
         "map": lambda: ["1", "2", "3", "4", "5", "6", "7", "sources"],
         "glossary": lambda: list(SUBJECTS),
+        "course": lambda: ["done", "drill", *"123456789", *roadmap.MISSIONS, *(d for st in roadmap.STAGES for d in st.drills)],
+        "git": lambda: _git_words(s),
         "lab": lambda: list(LABS), "videos": lambda: sorted({t for v in VIDEOS.values() for t in v.terms + v.lessons}),
         "idea": lambda: ["pick"],
         "spec": lambda: ["new", "check"] + [f.key for f in g.features.values() if f.known and not f.shipped],
@@ -1057,7 +1194,7 @@ def register_game_commands(sh: Shell, s: Session) -> None:
         ("captable", cmd_captable, ("cap",)), ("waterfall", cmd_waterfall, ()), ("loan", cmd_loan, ("loans",)),
         ("mna", cmd_mna, ()), ("hire", cmd_hire, ()), ("fire", cmd_hire, ()), ("inbox", cmd_inbox, ("mail",)),
         ("reply", cmd_reply, ()), ("notebook", cmd_notebook, ("nb",)), ("glossary", cmd_glossary, ("gl",)),
-        ("tutor", cmd_tutor, ("todo", "mission")), ("quiz", cmd_quiz, ()), ("challenges", cmd_challenges, ()),
+        ("course", cmd_course, ("roadmap",)), ("tutor", cmd_tutor, ("todo", "mission")), ("quiz", cmd_quiz, ()), ("challenges", cmd_challenges, ()),
         ("answer", cmd_answer, ()), ("help", cmd_help, ()),
     ]
     for name, fn, aliases in table:

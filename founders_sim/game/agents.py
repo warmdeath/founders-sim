@@ -323,6 +323,7 @@ def review_run(s: Session, run: AgentRun, deep: bool) -> list[Bug] | None:
 
 def merge_run(s: Session, run: AgentRun) -> bool:
     """`merge`: ship a run to customers - with whatever bugs are left."""
+    from . import codebase
     g = s.game
     feature = g.features[run.feature]
     left = [b for b in run.bugs if not b.found]
@@ -332,6 +333,10 @@ def merge_run(s: Session, run: AgentRun) -> bool:
         s.credit("ci")
         return False
     run.merged = True
+    branch = codebase.ship(s, run)
+    if branch and not g.flag("told_git_merge"):
+        g.flags["told_git_merge"] = 1
+        s.note(f"(In git: {branch} was merged into main, then released. See it: cd product/code && git log --oneline --graph)")
     was_live = engine.live(g)
     feature.progress = min(1.0, feature.progress + run.work_done)
     weight = {"logic": 1.0, "conflict": 1.0, "hallucination": 1.5, "security": 2.0}

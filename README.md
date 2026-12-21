@@ -9,7 +9,7 @@ directing AI agents, find customers, raise money (or don't), and try not to run 
 It is a learning tool first and a game second. By the end of a few runs you will know:
 
 - **the terminal**: about 50 real bash commands and shell features (pipes, redirection, wildcards,
-  quoting, scripts, permissions) and how to combine them - 38 lessons in all
+  quoting, scripts, permissions) and how to combine them - 50 lessons in all, 12 of them on git and what is inside `.git`
 - **agentic AI**: specs, context, tool use, review, tests, evals, parallel agents, guardrails, technical debt
 - **startups, venture capital and corporate finance**: 215 terms, each explained when it first matters,
   with your own company's numbers, and saved in an in-game notebook. Every entry says how long it stays true
@@ -241,6 +241,8 @@ To get the newest version of the game later, run `git pull` inside the folder.
 | `videos` | hand-picked videos and interactive pages (`videos safe`, `videos pipe`) |
 | `growth` | where customers come from and why they leave |
 | `next` | end the week |
+| `course`, `course 2`, `course 2.1` | the nine-stage course: lessons and drills here, missions on your own laptop (stage 2, git, is complete; the others are marked as planned) |
+| `cd ~/company/product/code`, `git log --oneline --graph` | your product's code: a git repository where every agent run is a branch |
 | `notebook`, `glossary` | everything you have learned / the whole curriculum, with a progress bar per subject (`glossary agents` shows one) |
 | `challenges` | puzzles from your mentor: combine shell commands, or judge an AI agent's work |
 | `quit` | save and leave (the game also autosaves every week) |

@@ -314,7 +314,7 @@ T("merge", "Merge (ship)", "ai",
 T("version_control", "Version control (git)", "ai",
   "A system that records every change to a project as a commit, so you can see who changed what, compare versions and go back. Git is the standard; GitHub hosts git projects online.",
   "With agents writing code fast, version control is your undo button and your audit trail. Real agent workflows put each agent's work on a branch and merge it after review.",
-  "{company}'s `merge` is the game's stand-in for merging a branch in git. In a real terminal: `git status`, `git diff`, `git commit`, `git log` (the README's setup uses `git clone`).",
+  "{company}'s code lives in product/code, a git repository: every agent run is a branch, and `merge` brings it into main and releases it. Look: `cd ~/company/product/code`, then `git log --oneline --graph`. The full story is `course 2`.",
   "merge code_review ci", "merge")
 T("tech_debt", "Technical debt", "ai",
   "The future cost of shortcuts taken today: rushed code, missing tests, unclear structure.",

@@ -25,6 +25,20 @@ class Source:
 
 
 SOURCES: dict[str, Source] = {
+    # ------------------------------------------------- the course: git and GitHub
+    "git_objects_book": Source("Pro Git, chapter 10.2 - Git Internals: Git Objects",
+                               "https://git-scm.com/book/en/v2/Git-Internals-Git-Objects", "official"),
+    "github_email": Source("GitHub Docs - Setting your commit email address",
+                           "https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/"
+                           "managing-email-preferences/setting-your-commit-email-address", "official"),
+    "github_auth": Source("GitHub Docs - Caching your GitHub credentials in Git",
+                          "https://docs.github.com/en/get-started/git-basics/caching-your-github-credentials-in-git", "official"),
+    "github_add_code": Source("GitHub Docs - Adding locally hosted code to GitHub",
+                              "https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/"
+                              "adding-locally-hosted-code-to-github", "official"),
+    "github_secrets": Source("GitHub Docs - Removing sensitive data from a repository",
+                             "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/"
+                             "removing-sensitive-data-from-a-repository", "official"),
     # ---------------------------------------------------- Italy: company, tax
     "notaionline_srl": Source("NotaiOnline - Costo costituzione SRL dal notaio",
                               "https://notaionline.it/guida/costo-costituzione-srl-notaio/", "guide"),

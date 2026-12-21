@@ -16,7 +16,7 @@ from ..vfs import COMPANY, File
 from .bash_lessons import LESSONS, ORDER as BASH_ORDER
 from .subjects import SUBJECTS, tag
 from .terms import TERMS
-from . import notebook
+from . import notebook, drills
 
 
 # =================================================================== missions
@@ -198,6 +198,10 @@ def tutor(s):
         section("terminal", [f"Next skill: {L.title}", L.what, f"Try:  {L.try_it}"])
     else:
         section("terminal", ["You've touched every shell lesson. `challenges` has puzzles that combine them."])
+    from . import roadmap
+    mission = roadmap.next_mission(s.profile)
+    if mission:
+        body.append(f"  On your own laptop: {mission.title}  (`course {mission.id}`)\n\n", style="dim")
     section("agents", [tip for subject, tip in tips if subject == "agents"][:2]
             or ["Nothing waiting. Before the next `agent run`, reread the spec as if you knew nothing about the project."])
     section("startup", [tip for subject, tip in tips if subject == "startup"][:3]
@@ -219,6 +223,7 @@ class Challenge:
     terms: tuple = ()              # vocabulary this practises (agent challenges)
     subject: str = "terminal"
     files: dict = field(default_factory=dict)   # practice files, created when the challenge is sent
+    setup: Callable | None = None  # (session) -> None : builds a practice repository (git drills)
 
 
 def _files(s, rel: str):
@@ -359,8 +364,36 @@ CHALLENGES = [
               "finance/metrics.csv. Then: answer c10",
               "echo 'tail -n 1 finance/metrics.csv' > reports/weekly.sh   →   chmod +x reports/weekly.sh   →   ./reports/weekly.sh",
               lambda s: len(s.game.history) >= 10, lambda s, a: _script_ok(s), ("script", "chmod", "redirect")),
+    Challenge("g1", "Find the culprit", "In agents/practice/shop, customers with a discount code suddenly pay MORE. An agent changed the shop in several "
+              "commits, and the messages don't admit it. Which commit did it? Answer with its id.",
+              "cd ~/company/agents/practice/shop, then: git log -p -- cart.py      (look for a - that became a +)",
+              lambda s: s.game.flag("merges") >= 1, drills.check_culprit, ("git_log", "git_diff"), setup=drills.setup_culprit),
+    Challenge("g2", "Two days of work, gone", "Someone ran `git reset --hard` in agents/practice/lost, and two days of launch planning disappeared. "
+              "Bring launch.md back. Then: answer g2",
+              "cd ~/company/agents/practice/lost, then: git reflog      and go back to the step before the reset (git reset --hard HEAD@{1})",
+              lambda s: s.game.flag("merges") >= 2, drills.check_lost, ("git_reflog", "git_undo"), setup=drills.setup_lost),
+    Challenge("g3", "The key that was cleaned up", "In agents/practice/leak an agent once committed a mail key and later 'cleaned up'. The files look fine "
+              "now. What was the key? (If you can find it, so can anyone with a copy. That is why a leaked key must be revoked.)",
+              "cd ~/company/agents/practice/leak. The past is still there: git log -p -- send.py",
+              lambda s: s.game.flag("merges") >= 3, lambda s, a: a.strip().strip("\"'") == drills.KEY,
+              ("git_log", "git_ignore"), setup=drills.setup_secret),
+    Challenge("g4", "Two good ideas, one file", "In agents/practice/prices you raised the price to 12. Meanwhile an agent made the trial 30 days, on "
+              "branch agent/longer-trial. Merge it into main so that BOTH changes survive. Then: answer g4",
+              "git merge agent/longer-trial, then edit prices.py: keep PRICE = 12 and TRIAL_DAYS = 30, delete the three marker lines, git add, git commit",
+              lambda s: s.game.flag("merges") >= 3, drills.check_conflict, ("git_merge", "git_conflict"), setup=drills.setup_conflict),
 ]
 BY_ID = {c.id: c for c in CHALLENGES}
+
+
+def open_challenge(s, ch: Challenge) -> None:
+    """Mark it open and put its practice files in place."""
+    s.game.challenges[ch.id] = "open"
+    if ch.files or ch.setup:
+        s.fs.mkdir(s.path("agents/practice"), parents=True)
+    for path, content in ch.files.items():
+        s.fs.write(s.path(path), content, force=True)
+    if ch.setup:
+        ch.setup(s)
 
 
 def maybe_issue_challenge(s) -> str:
@@ -370,11 +403,7 @@ def maybe_issue_challenge(s) -> str:
         return ""
     for ch in CHALLENGES:
         if ch.id not in g.challenges and ch.ready(s):
-            g.challenges[ch.id] = "open"
-            if ch.files:
-                s.fs.mkdir(s.path("agents/practice"), parents=True)
-            for path, content in ch.files.items():
-                s.fs.write(s.path(path), content, force=True)
+            open_challenge(s, ch)
             kind = SUBJECTS[ch.subject].label
             s.mail("Nora (your mentor)", f"{kind} challenge {ch.id}: {ch.title}",
                    f"{ch.text}\n\nAnswer with:  answer {ch.id} <your answer>\n"

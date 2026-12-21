@@ -146,7 +146,25 @@ def snapshot(s, runner) -> dict:
                               "terms": [t for t in ph.terms],
                               "sources": [{"title": SOURCES[x].title, "url": SOURCES[x].url, "kind": SOURCES[x].kind}
                                           for x in ph.sources]} for ph in founder_map.PHASES]}
+    out["course"] = course(s)
     return out
+
+
+def course(s) -> dict:
+    """The nine stages with progress; the browser shows this and sends `course ...` commands."""
+    from ..learn import roadmap
+    from ..learn.missions import BY_ID
+    from ..learn.sources import SOURCES
+    p, nxt = s.profile, roadmap.next_mission(s.profile)
+    return {"next": nxt.id if nxt else "", "stages": [
+        {"n": st.n, "title": st.title, "picture": st.picture, "goal": st.goal, "lasts": st.lasts, "tools": st.tools, "game": st.game,
+         "state": st.state, "progress": roadmap.progress(p, st),
+         "lessons": [{"id": x, "title": LESSONS[x].title, "try": LESSONS[x].try_it, "status": p.bash_status(x)} for x in st.lessons],
+         "drills": [{"id": d, "title": BY_ID[d].title, "done": bool(p.mechanics.get("challenge_" + d)),
+                     "open": s.game.challenges.get(d) == "open"} for d in st.drills],
+         "missions": [{"id": m.id, "title": m.title, "why": m.why, "steps": m.steps, "ask": m.ask, "done": m.id in p.course}
+                      for m in st.missions],
+         "sources": [{"title": SOURCES[x].title, "url": SOURCES[x].url} for x in st.sources]} for st in roadmap.STAGES]}
 
 
 def glossary(s) -> dict:
