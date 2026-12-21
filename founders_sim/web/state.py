@@ -133,6 +133,14 @@ def snapshot(s, runner) -> dict:
                         "status": p.bash_status(k[3:]) if k.startswith("sh_") else p.term_status(k)}
                        for k in g.notebook]
     out["profile"] = p.counts()
+    from ..learn import founder_map
+    from ..learn.sources import SOURCES, CHECKED
+    out["map"] = {"here": founder_map.current_phase(g), "checked": CHECKED,
+                  "phases": [{"title": ph.title, "goal": ph.goal, "work": ph.work, "time": ph.time, "italy": ph.italy,
+                              "crossing": ph.crossing, "done_when": ph.done_when, "trap": ph.trap, "game": ph.game,
+                              "terms": [t for t in ph.terms],
+                              "sources": [{"title": SOURCES[x].title, "url": SOURCES[x].url, "kind": SOURCES[x].kind}
+                                          for x in ph.sources]} for ph in founder_map.PHASES]}
     return out
 
 

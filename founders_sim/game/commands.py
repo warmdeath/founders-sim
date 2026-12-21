@@ -154,6 +154,27 @@ def metrics_rows(g) -> list[tuple[str, str, str]]:
     return rows
 
 
+def cmd_map(ctx: Ctx):
+    """`map`: the real-world journey of a solo founder, and where you are on it."""
+    from ..learn import founder_map
+    from ..learn.sources import SOURCES, CHECKED
+    s = S(ctx)
+    arg = ctx.args[0] if ctx.args else ""
+    if arg == "sources":
+        ctx.line(f"Sources behind the curriculum and the map (checked {CHECKED}):")
+        for key, src in SOURCES.items():
+            ctx.line(f"  {key:<20} [{src.kind}] {src.title}\n  {'':<20} {src.url}")
+        return 0
+    if arg:
+        if not arg.isdigit() or not 1 <= int(arg) <= len(founder_map.PHASES):
+            return usage(ctx, f"map [1-{len(founder_map.PHASES)}|sources]")
+        for line in founder_map.phase_lines(int(arg) - 1):
+            ctx.line(line)
+        return 0
+    for line in founder_map.overview_lines(s.game):
+        ctx.line(line)
+
+
 def cmd_goals(ctx: Ctx):
     for line in engine.goals_lines(S(ctx).game):
         ctx.line(line)
@@ -806,7 +827,7 @@ def cmd_help(ctx: Ctx):
         ctx.args = ctx.args[:1]
         return sh.commands["man"].fn(ctx)
     groups = [
-        ("Overview", ["status", "goals", "metrics", "dash", "next", "rest", "crunch", "inbox", "reply"]),
+        ("Overview", ["status", "goals", "map", "metrics", "dash", "next", "rest", "crunch", "inbox", "reply"]),
         ("Customers", ["idea", "interview", "growth", "price", "ads", "content", "launch", "outbound", "sales"]),
         ("Product & agents", ["spec", "agent", "review", "merge", "fix", "refactor", "upgrade"]),
         ("Money & people", ["deck", "network", "pitch", "ts", "captable", "waterfall", "loan", "mna", "hire", "fire"]),
@@ -830,6 +851,11 @@ def cmd_help(ctx: Ctx):
 GAME_MAN = {
     "status": ("status - one-screen summary of the company", "status   (alias: st)",
                "Shows cash, runway, MRR, hours left this week, energy, and anything waiting for a decision."),
+    "map": ("map - the real journey of a solo founder, and where you are on it", "map | map <phase number> | map sources",
+            "The Founder's map: seven phases from finding a problem to the outcome, as they really work for a solo "
+            "founder in Italy/EU in 2026 - the work, typical times and numbers, the paperwork, how startup, agents "
+            "and terminal meet in each phase, the classic mistake, and which game commands practise it. "
+            "`map sources` lists every source behind the curriculum."),
     "goals": ("goals - the win conditions and your progress", "goals   (alias: win)",
               "Shows the three ways to win this run (profitability, a priced round, an acquisition) with this run's "
               "exact targets, and how far you are from each."),
@@ -934,6 +960,7 @@ def _complete_table(s: Session) -> dict:
         "ts": lambda: ["show", "negotiate", "accept", "decline"] + [t.id for t in g.termsheets if t.status == "open"],
         "loan": lambda: ["apply"] + [o.key for o in g.loan_offers.values() if o.status == "open"],
         "mna": lambda: ["explore", "show", "negotiate", "accept", "decline"],
+        "map": lambda: ["1", "2", "3", "4", "5", "6", "7", "sources"],
         "idea": lambda: ["pick"],
         "spec": lambda: ["new", "check"] + [f.key for f in g.features.values() if f.known and not f.shipped],
         "agent": lambda: ["run", "status", "models", "discard", "--agents", "--model", "fast", "smart"],
@@ -947,7 +974,7 @@ def register_game_commands(sh: Shell, s: Session) -> None:
     from ..learn.bash_lessons import EXTRA_MAN
     sh.session = s
     table = [
-        ("status", cmd_status, ("st",)), ("goals", cmd_goals, ("win",)), ("metrics", cmd_metrics, ("m",)), ("next", cmd_next, ("week",)),
+        ("status", cmd_status, ("st",)), ("goals", cmd_goals, ("win",)), ("map", cmd_map, ("journey",)), ("metrics", cmd_metrics, ("m",)), ("next", cmd_next, ("week",)),
         ("rest", cmd_rest, ()), ("crunch", cmd_crunch, ()), ("idea", cmd_idea, ("ideas",)),
         ("interview", cmd_interview, ()), ("price", cmd_price, ()), ("ads", cmd_ads, ()),
         ("content", cmd_content, ()), ("growth", cmd_growth, ("funnel",)), ("launch", cmd_launch, ()), ("outbound", cmd_outbound, ()),

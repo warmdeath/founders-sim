@@ -168,3 +168,46 @@ def test_number_questions_are_really_number_questions():
     s.io.answers = ["no idea"]
     quiz.ask(s, quiz.calc_questions(s)[0])
     assert "The answer: €" in s.io.output()
+
+
+def test_every_source_is_valid_and_every_researched_entry_cites_one():
+    from founders_sim.learn import research, founder_map
+    from founders_sim.learn.sources import SOURCES
+    assert research.check() == []
+    for src in SOURCES.values():
+        assert src.url.startswith("https://") and src.kind in ("official", "report", "guide")
+    for phase in founder_map.PHASES:
+        assert all(s in SOURCES for s in phase.sources), phase.key
+        assert set(phase.crossing) == {"startup", "agents", "terminal"}, phase.key
+        assert all(t in TERMS for t in phase.terms), phase.key
+    cited = [t for t in TERMS.values() if t.sources]
+    assert len(cited) >= 40 and all(t.checked for t in cited)
+
+
+def test_founder_map_follows_the_run():
+    from founders_sim.learn.founder_map import current_phase
+    s = make_session()
+    g = s.game
+    out = run(s, "map")
+    assert "▶ 1. Find a problem worth solving   <- you are here" in out
+    run(s, "interview maria luca sofia", "idea pick 1")
+    assert current_phase(g) == 1
+    g.features["flashcards"].progress, g.features["flashcards"].quality = 1.0, 0.9
+    g.runs.append(object())  # any run counts as "started building"
+    assert current_phase(g) == 3
+    out = run(s, "map 5", "map sources | grep -c https")
+    assert "ITALY & EU" in out and "WHERE THE THREE SKILLS MEET" in out and "Smart&Start" in out
+    assert int(out.strip().splitlines()[-1]) >= 40
+
+
+def test_italian_terms_unlock_with_the_first_customers():
+    s = make_session()
+    g = s.game
+    g.idea = 0
+    g.features["flashcards"].progress, g.features["flashcards"].quality = 1.0, 0.9
+    g.customers = 12
+    run(s, *["next"] * 8)                   # at most two situation terms a week: they arrive as a drip
+    assert {"partita_iva", "gdpr", "iva_vat"} <= set(g.notebook)
+    out = run(s, "nb partita_iva", "growth")
+    assert "5% substitute tax" in out and "SOURCES (checked" in out and "benchmark:" in out
+    assert "€" in run(s, "status") and "$" not in run(s, "goals")

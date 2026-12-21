@@ -170,3 +170,20 @@ textarea.spec { width: 100%; min-height: 330px; font-family: var(--mono); font-s
   .drawer { max-height: 45vh; }
   .g2, .g3 { grid-template-columns: 1fr; } .stat { min-width: 76px; }
 }
+
+/* ---------- founder's map ---------- */
+.founder-map { margin-bottom: 14px; }
+.mapsteps { display: grid; grid-template-columns: repeat(7, minmax(110px, 1fr)); gap: 6px; overflow-x: auto; margin-bottom: 12px; }
+.mapstep { display: flex; gap: 8px; align-items: center; text-align: left; font-size: .85em; padding: 8px; }
+.mapstep .n { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; align-items: center; justify-content: center;
+  background: var(--panel-2); font-weight: 700; flex: none; }
+.mapstep.past .n { background: color-mix(in srgb, var(--good) 20%, var(--panel)); color: var(--good); }
+.mapstep.here { border-color: var(--accent); }
+.mapstep.here .n { background: var(--accent); color: var(--accent-ink); }
+.mapstep.open { background: color-mix(in srgb, var(--accent) 8%, var(--panel)); }
+.mapbody { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.mapbody h4 { margin: 12px 0 4px; font-size: .78em; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.mapbody ul { margin: 0; padding-left: 18px; } .mapbody p { margin: 0; }
+.cross { display: grid; grid-template-columns: 72px 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: .92em; }
+.cross b { text-transform: capitalize; }
+@media (max-width: 900px) { .mapbody { grid-template-columns: 1fr; } }

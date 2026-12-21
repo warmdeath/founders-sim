@@ -199,6 +199,15 @@ def launch(s: Session) -> bool:
     return True
 
 
+# what comparable real companies see (sources in learn/sources.py; checked December 2026)
+CHURN_BENCHMARK = {
+    "b2c": "consumer subscription apps churn heavily - RevenueCat reports most annual subscribers cancel in year one",
+    "b2b": "B2B SaaS for small businesses typically loses about 3-7% of customers a month (enterprise 1-2%)",
+    "usage": "for API products compare with B2B SaaS for small businesses: about 3-7% of customers a month",
+    "marketplace": "marketplaces track each side separately; there is no reliable public monthly benchmark",
+}
+
+
 def growth_report(g) -> list[str]:
     """`growth`: where customers come from and why they leave - the funnel
     and the churn drivers, in plain words."""
@@ -234,6 +243,7 @@ def growth_report(g) -> list[str]:
     for amount, text in sorted(reasons, reverse=True):
         if amount >= 0.002:
             lines.append(f"  {amount * 100:5.1f} points   {text}")
+    lines.append(f"  benchmark: {CHURN_BENCHMARK[sc.model]}  (nb benchmark)")
     if engine.moat(g) >= 0.07:
         lines.append(f"  {-3 * engine.moat(g):5.1f} points   your moat keeps people from leaving")
     if churn <= sc.min_churn + 0.001:

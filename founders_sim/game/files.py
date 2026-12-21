@@ -109,7 +109,8 @@ def setup(s: Session) -> None:
            "  2. Talk to customers BEFORE building:  ls customers/leads\n"
            "  3. Only then pick an idea, write a spec, and put your AI agents to work.\n\n"
            "Type `tutor` whenever you want to know what to learn next. Type `status` to see how you're doing,\n"
-           "and `goals` to see what winning means this time.\n\n"
+           "and `goals` to see what winning means this time. `map` shows how this journey really works for a\n"
+           "solo founder in Italy today - and where you are on it.\n\n"
            "One more thing: this is a simulation. What it simplifies is listed in notebook/000_what_is_simplified.md\n\n- Nora\n")
     sync(s)
 

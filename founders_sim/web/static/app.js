@@ -198,7 +198,9 @@ function viewOverview(s) {
   const growth = `<div class="card"><div class="card-head"><h2>Growth diagnosis</h2>${btn("Show in terminal", "growth", { cls: "ghost small" })}</div><pre class="plain">${esc(s.growth.join("\n"))}</pre></div>`;
   const rows = s.metrics_rows.map(([n, v, w]) => `<tr><td>${esc(n)}</td><td class="num">${esc(v)}</td><td class="muted small">${esc(w)}</td></tr>`).join("");
   const table = `<div class="card"><div class="card-head"><h2>All metrics</h2><span class="muted small">every number has a notebook entry - see Learn</span></div><table><tbody>${rows}</tbody></table></div>`;
-  return `<div class="stack">${kpis}<div class="grid g2">${goals}${growth}</div>${charts}${table}</div>`;
+  const here = s.map.phases[s.map.here];
+  const mapLine = `<div class="card spread"><div><span class="muted small">Founder's map - you are in</span> <b>${esc(here.title)}</b><div class="small">${esc(here.goal)}</div></div><button class="small" data-gomap>See the real-world journey</button></div>`;
+  return `<div class="stack">${mapLine}${kpis}<div class="grid g2">${goals}${growth}</div>${charts}${table}</div>`;
 }
 
 function viewCustomers(s) {
@@ -398,7 +400,26 @@ async function renderLearn(s) {
   const map = `<div class="card"><div class="card-head"><h2>Curriculum</h2><span class="small">${p.mastered}/${p.terms} terms · ${p.bash_mastered}/${p.bash} shell skills mastered</span></div>
     <p class="small"><span class="chip mastered">mastered</span> <span class="chip practiced">practiced</span> <span class="chip seen">seen</span> <span class="chip unseen">not met yet</span></p>
     ${tiers}<h3 style="margin-top:12px">Shell skills</h3><div class="chips">${lessons}</div></div>`;
-  $("#view-learn").innerHTML = `<div class="grid g2"><div class="stack">${tutor}${practice}${nbCard}</div><div>${map}</div></div>`;
+  $("#view-learn").innerHTML = `${renderMap(s)}<div class="grid g2"><div class="stack">${tutor}${practice}${nbCard}</div><div>${map}</div></div>`;
+}
+
+/* The Founder's map: the real-world journey, with "you are here" from the game state */
+function renderMap(s) {
+  const mp = s.map;
+  if (ui.mapOpen === undefined) ui.mapOpen = mp.here;
+  const steps = mp.phases.map((p, i) => `<button class="mapstep ${i === mp.here ? "here" : i < mp.here ? "past" : ""} ${i === ui.mapOpen ? "open" : ""}" data-map="${i}">
+      <span class="n">${i < mp.here ? "✔" : i + 1}</span><span>${esc(p.title.replace(/^\d+\. /, ""))}</span></button>`).join("");
+  const p = mp.phases[ui.mapOpen];
+  const list = (xs) => `<ul>${xs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  const cross = Object.entries(p.crossing).map(([k, v]) => `<div class="cross"><b>${k}</b><span>${esc(v)}</span></div>`).join("");
+  const src = p.sources.length ? `<details><summary class="small">Sources (checked ${esc(mp.checked)})</summary><ul class="small">${p.sources.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a> <span class="muted">[${x.kind}]</span></li>`).join("")}</ul></details>` : "";
+  const terms = p.terms.map((t) => { const met = s.notebook.find((n) => n.key === t); return met ? `<button class="chip met ${met.status}" data-nb="${t}">${esc(met.name)}</button>` : `<span class="chip unseen" title="unlocks when the situation arises in the game">${esc(t.replace(/_/g, " "))}</span>`; }).join("");
+  return `<div class="card founder-map"><div class="card-head"><h2>The Founder's map</h2><span class="small muted">the real journey of a solo founder · Italy/EU · checked ${esc(mp.checked)} · terminal: <code>map</code></span></div>
+    <div class="mapsteps">${steps}</div>
+    <div class="mapbody"><div><h3>${esc(p.title)} ${ui.mapOpen === mp.here ? pill("you are here", "accent") : ""}</h3><p>${esc(p.goal)}</p>
+      <h4>What the work really is</h4>${list(p.work)}<h4>Time and numbers</h4><p>${esc(p.time)}</p><h4>Italy &amp; EU</h4>${list(p.italy)}</div>
+      <div><h4>Where the three skills meet</h4>${cross}<h4>You're done when</h4><p>${esc(p.done_when)}</p><h4>The classic mistake</h4><p class="warn">${esc(p.trap)}</p>
+      <h4>Practise it in the game</h4><p>${p.game.map((c) => `<code>${esc(c)}</code>`).join(" ")}</p><h4>Notebook</h4><div class="chips">${terms}</div>${src}</div></div></div>`;
 }
 
 async function openNotebook(key) {
@@ -556,6 +577,8 @@ document.addEventListener("click", async (e) => {
     return renderAgents(ui.state);
   }
   if (d.nb) return openNotebook(d.nb);
+  if (d.map !== undefined) { ui.mapOpen = Number(d.map); return renderLearn(ui.state); }
+  if ("gomap" in d) { ui.mapOpen = ui.state.map.here; switchTab("learn"); window.scrollTo(0, 0); return; }
   if (d.try) { switchTab("terminal"); $("#term-input").value = d.try; return; }
   if (d.choice !== undefined) { closeModalIfQuestion(); return answer(Number(d.choice)); }
   if ("editSave" in d) { const v = $("#edit-text").value; closeModalIfQuestion(); return answer(v); }
