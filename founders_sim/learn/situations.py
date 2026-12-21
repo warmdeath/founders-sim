@@ -28,6 +28,9 @@ def _live(g) -> bool:
 # term -> condition(game, metrics)
 SITUATIONS = {
     "founder": lambda g, m: g.week >= 2,
+    "opportunity_cost": lambda g, m: g.week >= 3,
+    "sunk_cost": lambda g, m: g.flag("pivots") >= 1 or g.week >= 10,
+    "nondeterminism": lambda g, m: g.flag("runs") >= 2,
     # Italy & EU: the paperwork arrives with the first customers
     "partita_iva": lambda g, m: _live(g) or g.week >= 4,
     "srl": lambda g, m: m["customers"] >= 3 or g.flag("pitches") >= 1 or g.week >= 8,

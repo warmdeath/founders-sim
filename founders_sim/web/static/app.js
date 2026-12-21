@@ -374,6 +374,11 @@ async function saveSpec(check) {
 }
 
 /* ------------------------------------------------------------------ LEARN */
+const SHELF = {
+  principle: "Principle - true in any year and any country",
+  practice: "Current practice - the problem is permanent, the tools change",
+  rules: "Law & numbers - dated; re-check the official source before acting",
+};
 async function renderLearn(s) {
   if (!ui.glossary) ui.glossary = await api("/api/glossary");
   const gl = ui.glossary, p = s.profile;
@@ -394,11 +399,12 @@ async function renderLearn(s) {
   const tiers = gl.tiers.map((t) => {
     const mastered = t.terms.filter((x) => x.status === "mastered").length;
     return `<div class="list-item"><div class="spread"><b>Stage ${t.tier}: ${esc(t.title)}</b><span class="small">${mastered}/${t.terms.length} mastered</span></div>${barHtml(mastered / t.terms.length, "good")}
-      <div class="chips" style="margin-top:6px">${t.terms.map((x) => `<span class="chip ${x.status} ${x.met ? "met" : ""}" ${x.met ? `data-nb="${x.id}"` : ""}>${esc(x.name)}</span>`).join("")}</div></div>`;
+      <div class="chips" style="margin-top:6px">${t.terms.map((x) => `<span class="chip ${x.status} ${x.met ? "met" : ""}" ${x.met ? `data-nb="${x.id}"` : ""} title="${SHELF[x.shelf]}">${esc(x.name)}${x.shelf === "rules" ? " §" : x.shelf === "practice" ? " ~" : ""}</span>`).join("")}</div></div>`;
   }).join("");
   const lessons = gl.lessons.map((l) => `<span class="chip ${l.status} ${l.met ? "met" : ""}" ${l.met ? `data-nb="sh_${l.id}"` : ""} title="${esc(l.level_title)}">${esc(l.id)}</span>`).join("");
   const map = `<div class="card"><div class="card-head"><h2>Curriculum</h2><span class="small">${p.mastered}/${p.terms} terms · ${p.bash_mastered}/${p.bash} shell skills mastered</span></div>
     <p class="small"><span class="chip mastered">mastered</span> <span class="chip practiced">practiced</span> <span class="chip seen">seen</span> <span class="chip unseen">not met yet</span></p>
+    <p class="small muted">Unmarked terms are principles: true in any year, learn them once. <b>~</b> current practice: the problem is permanent, tools change. <b>§</b> law &amp; numbers: dated - re-check before acting.</p>
     ${tiers}<h3 style="margin-top:12px">Shell skills</h3><div class="chips">${lessons}</div></div>`;
   $("#view-learn").innerHTML = `${renderMap(s)}<div class="grid g2"><div class="stack">${tutor}${practice}${nbCard}</div><div>${map}</div></div>`;
 }

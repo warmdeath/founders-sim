@@ -14,25 +14,44 @@ from .sources import CHECKED, SOURCES
 RESEARCH: dict[str, tuple[str, list[str]]] = {
     # ------------------------------------------------------------ founders & Italy
     "founder": (
-        "Going solo is increasingly common: in Carta's data about 36% of new US startups in 2025 had a single "
-        "founder, up from under a quarter in 2019 - yet solo-led companies received a much smaller share of venture "
-        "money (around 15% of priced-round cash in 2024). Investors worry about a single point of failure; AI agents "
+        "Going solo is increasingly common: in Carta's data 36.3% of new US startups in the first half of 2025 had a "
+        "single founder, up from 23.7% in 2019 - yet solo-led companies received a much smaller share of venture "
+        "money (14.7% of priced-round cash in 2024). Investors worry about a single point of failure; AI agents "
         "and a strong advisor or first hire are how solo founders answer that.",
         ["carta_solo"]),
-    "partita_iva": ("", ["forfettario_2026", "forfettario_5pct"]),
+    "partita_iva": (
+        "Three things beginners miss. (1) On the flat-rate regime you charge NO VAT on your invoices (they carry the "
+        "note 'operazione senza applicazione dell'IVA' and a EUR 2 stamp above EUR 77.47) - and you cannot recover "
+        "the VAT you pay on costs. (2) The tax is small, the pension contributions are not: a freelance professional "
+        "pays INPS 'gestione separata' at about 26% (26.07% in 2026) of the same taxable base; traders and craftsmen "
+        "pay their own INPS scheme with a fixed minimum. (3) The 5% rate needs a genuinely new activity (no similar "
+        "activity in the previous three years, not your old job continued). Above EUR 85,000 you leave the regime "
+        "the next year; above EUR 100,000 you leave immediately.",
+        ["forfettario_2026", "forfettario_5pct", "forfettario_vat", "inps_gs_2026"]),
     "srl": (
         "Typical 2026 costs reported by Italian guides: SRL with notary EUR 2,300-4,500 all in (notary fee often "
         "EUR 1,500-2,500 + VAT, registration tax EUR 200, stamp duty, chamber of commerce fees, book stamping "
         "EUR 309.87); SRLS with the standard statute from about EUR 300-400 plus capital. Running costs are the same "
-        "for both: an accountant (commercialista), the annual chamber fee (raised 20% for 2026-2028), and filings. "
-        "Figures vary by chamber of commerce and notary - get a quote.",
-        ["notaionline_srl", "promarketer_srl"]),
+        "for both: an accountant (commercialista), the annual chamber fee (many chambers add a 20% surcharge), and "
+        "filings. Figures vary by chamber of commerce and notary - get a quote. Capital: since 2013 an ordinary SRL can "
+        "also start from EUR 1; below EUR 10,000 it must be paid in full, in cash, and part of each year's profit "
+        "goes to a legal reserve until the EUR 10,000 is reached. From EUR 10,000 up, 25% is paid at the start.",
+        ["notaionline_srl", "promarketer_srl", "srl_capital"]),
     "startup_innovativa": (
-        "Under Law 193/2024 the status lasts three years by default and can be extended under conditions (sources "
-        "disagree on the maximum - check the current text). Registration uses the updated MIMIT self-certification "
-        "form (mandatory since June 2025). The status must be kept up: requirements are re-declared periodically.",
-        ["startup_193", "pmi_startup"]),
-    "iva_vat": ("", ["eu_oss"]),
+        "Under Law 193/2024 the status lasts three years by default; MIMIT says it can reach five years in total if "
+        "at least one growth condition is met (e.g. a capital increase from an investor or strong R&D spending), with "
+        "further extensions for scale-ups - guides disagree on the absolute maximum, so check the current text of "
+        "art. 25 DL 179/2012. Companies mainly doing consulting or agency work are now excluded. Registration uses the "
+        "updated MIMIT self-certification form (mandatory since June 2025), and the requirements are re-declared "
+        "periodically.",
+        ["mimit_startup", "startup_193", "pmi_startup"]),
+    "iva_vat": (
+        "The three cases to remember. Selling to an Italian customer: add 22% IVA (unless you are on the flat-rate "
+        "regime, which charges none). Selling a service to a BUSINESS in another EU country with a valid VAT number: "
+        "you usually charge no VAT and the customer pays it in their country ('reverse charge'). Selling digital "
+        "services to CONSUMERS in other EU countries: Italian VAT until your total EU cross-border consumer sales pass "
+        "EUR 10,000 a year, then the customer's country's VAT, declared quarterly through the One-Stop Shop.",
+        ["eu_oss", "eu_vat_services", "forfettario_vat"]),
     "e_invoicing": ("", ["einvoice_forf"]),
     "gdpr": ("", ["gdpr_text"]),
     "limited_liability": (
@@ -77,8 +96,8 @@ RESEARCH: dict[str, tuple[str, list[str]]] = {
         ["worktrees"]),
     "worktrees": ("", ["worktrees"]),
     "prompt_injection": (
-        "Prompt injection is #1 in OWASP's 2026 Top 10 for LLM applications, with 'excessive agency' (an AI allowed "
-        "to do more than it should) close behind; OWASP also publishes a separate Top 10 for agentic applications "
+        "Prompt injection is #1 in OWASP's Top 10 for LLM applications (2025 and 2026 editions); in the 2026 list "
+        "'excessive agency' (an AI allowed to do more than it should) rose to #3; OWASP also publishes a separate Top 10 for agentic applications "
         "(goal hijacking, tool misuse...). The defence is architectural: least privilege, human approval for "
         "irreversible actions, and treating everything the model reads as untrusted.",
         ["owasp_llm_2026", "owasp_agentic"]),
@@ -91,11 +110,18 @@ RESEARCH: dict[str, tuple[str, list[str]]] = {
         ["metr_2025"]),
     "ai_productivity": ("", ["metr_2025", "metr_2026", "dora_2025"]),
     "code_review": (
-        "Google's DORA 2025 report found 90% of developers use AI at work but very few highly trust its output, and "
-        "that AI tends to produce larger changes - which makes review the bottleneck. Keep agent changes small so "
-        "they can actually be reviewed.",
-        ["dora_2025", "worktrees"]),
-    "eu_ai_act": ("", ["ai_act_omnibus"]),
+        "Google's DORA 2025 survey (~5,000 professionals): 90% use AI at work, but only about a quarter trust its "
+        "output a lot, and about 30% trust it little or not at all. AI adoption now goes with higher delivery "
+        "throughput but still with more instability (failed changes, rework) - review is where that is caught. Keep "
+        "agent changes small so they can actually be reviewed.",
+        ["dora_2025", "dora_blog_2025", "worktrees"]),
+    "eu_ai_act": (
+        "Timeline as of late 2026: bans since February 2025; rules for general-purpose AI models since August 2025; "
+        "transparency duties (Article 50) since 2 August 2026, with a grace period to 2 December 2026 for marking "
+        "AI-generated content from systems already on the market; high-risk rules moved by the Digital Omnibus to "
+        "2 December 2027 (Annex III uses) and 2 August 2028 (AI inside regulated products). Commentators disagree on "
+        "some details - check the Official Journal text before relying on a date.",
+        ["ai_act_omnibus", "ai_act_gd"]),
     # ------------------------------------------------------------ growth & metrics benchmarks
     "churn": (
         "Benchmarks (2025-26 datasets; definitions differ, so compare like with like): B2B SaaS monthly logo churn "
@@ -120,7 +146,7 @@ RESEARCH: dict[str, tuple[str, list[str]]] = {
         "enterprise. Under 12 months is considered efficient.",
         ["payback_bench", "payback_segments"]),
     "ltv_cac": (
-        "3x is the classic rule of thumb; one 2025 dataset reports young (<$1M ARR) B2B SaaS at a median of about "
+        "3x is the classic rule of thumb; one 2025 dataset reports young (under USD 1M ARR) B2B SaaS at a median of about "
         "2.4x with 21-month payback. Investors often look at payback first, because a high ratio that takes three "
         "years to earn back can still run you out of cash.",
         ["payback_bench"]),
@@ -165,14 +191,38 @@ RESEARCH: dict[str, tuple[str, list[str]]] = {
         "instrument - see 'SAFE in Italy'.",
         ["italian_safe"]),
     "italian_safe": ("", ["italian_safe", "italian_safe_dojo"]),
-    "investor_tax_incentive": ("", ["mimit_deminimis", "bonus30"]),
+    "investor_tax_incentive": (
+        "Status in December 2026: the 65% 'de minimis' deduction applies to investments from 1 January 2025, up to "
+        "EUR 100,000 a year per investor, only for individuals, and only if the startup files a request with MIMIT "
+        "BEFORE the investment (a July 2026 decree raised the company's de minimis cap to EUR 300,000 over three "
+        "years). The ordinary 30% deduction (up to EUR 1 million a year) lapsed on 1 January 2026 when its EU "
+        "approval expired; on 14 December 2026 the European Commission approved its extension to 2031, effective "
+        "from 17 June 2026 - investments made between 1 January and 16 June 2026 only qualify for the 65% route. "
+        "MIMIT announced an operating circular: read it before promising an investor anything.",
+        ["mimit_deminimis", "deminimis_2026", "bonus30_eu", "bonus30"]),
     "non_dilutive": ("", ["mimit_smartstart", "smartstart_2026", "eic_accelerator"]),
     "corporate_tax": ("", ["srl_tax_2026"]),
-    "social_contributions": ("", ["inps_commercianti", "srl_tax_2026"]),
+    "social_contributions": ("", ["inps_commercianti", "inps_gs_2026", "srl_tax_2026"]),
+}
+
+
+# How long what a term teaches stays true (shown as LASTS in the notebook).
+# Default: "principle" - holds in any year and any country.
+#   "practice": today's best practice; the problem is permanent, the tools and names change fast.
+#   "rules":    law, tax rates, thresholds and deadlines; true for a place and a year - re-check before acting.
+SHELF: dict[str, str] = {
+    **{t: "practice" for t in (
+        "agents_md", "skills", "hooks", "mcp", "subagents", "worktrees", "spec_driven", "context_engineering",
+        "parallel_agents", "plan_mode", "italian_safe", "safe")},
+    **{t: "rules" for t in (
+        "partita_iva", "srl", "startup_innovativa", "iva_vat", "e_invoicing", "gdpr", "eu_ai_act",
+        "investor_tax_incentive", "non_dilutive", "corporate_tax", "social_contributions")},
 }
 
 
 def apply(terms: dict) -> None:
+    for term_id, shelf in SHELF.items():
+        terms[term_id].shelf = shelf
     for term_id, (deeper, sources) in RESEARCH.items():
         term = terms[term_id]
         if deeper:
@@ -191,4 +241,6 @@ def check() -> list[str]:
         problems += [f"{term_id}: unknown source {s}" for s in sources if s not in SOURCES]
         if not sources:
             problems.append(f"{term_id}: no sources")
+    problems += [f"shelf: unknown term {t}" for t in SHELF if t not in TERMS]
+    problems += [f"shelf rules without sources: {t}" for t, v in SHELF.items() if v == "rules" and t not in RESEARCH]
     return problems

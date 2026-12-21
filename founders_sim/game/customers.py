@@ -85,6 +85,7 @@ def pick_idea(s: Session, index: int) -> bool:
         s.say(f"[warn]Pivot![/warn] {g.company} now builds [bold]{name}[/bold]. You lost 60% of customers and some polish, "
               "but kept your code and your learning.")
         s.learn("pivot")
+        s.learn("sunk_cost")
         return True
     g.idea = index
     g.flags["idea_interviews"] = n

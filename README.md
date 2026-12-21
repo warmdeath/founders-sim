@@ -11,8 +11,9 @@ It is a learning tool first and a game second. By the end of a few runs you will
 - **the terminal**: about 50 real bash commands and shell features (pipes, redirection, wildcards,
   quoting, scripts, permissions) and how to combine them - 38 lessons in all
 - **agentic AI**: specs, context, tool use, review, tests, evals, parallel agents, guardrails, technical debt
-- **startups, venture capital and corporate finance**: 212 terms, each explained when it first matters,
-  with your own company's numbers, and saved in an in-game notebook. Researched entries show their sources
+- **startups, venture capital and corporate finance**: 215 terms, each explained when it first matters,
+  with your own company's numbers, and saved in an in-game notebook. Every entry says how long it stays true
+  (a lasting principle, current practice, or law & numbers to re-check); researched entries show their sources
   and the month they were checked
 - **how it really works in Italy and the EU**: Partita IVA and the flat-rate regime, SRL/SRLS, startup
   innovativa, VAT, e-invoicing, GDPR, the EU AI Act, Italian SAFEs, Smart&Start - amounts are in euro

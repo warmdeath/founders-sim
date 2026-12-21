@@ -26,6 +26,7 @@ class Term:
     deeper: str = ""    # benchmarks, common mistakes, practice (see DEEPER below and research.py)
     sources: list = None  # source ids (sources.py) behind the researched facts
     checked: str = ""     # month the sources were last checked
+    shelf: str = "principle"  # how long it stays true: principle | practice | rules (see research.SHELF)
 
 
 TIERS = {
@@ -102,6 +103,11 @@ T("pivot", "Pivot", "startup",
   "Pivoting early is cheap; pivoting after a year of building is expensive. That is why validation comes first.",
   "`idea pick` after you've already built means a pivot: you keep the code that still fits and lose some customers.",
   "iteration validation", "iteration")
+T("sunk_cost", "Sunk cost (and the sunk-cost fallacy)", "startup",
+  "Money, time or effort already spent that you cannot get back. The classic trap is continuing something only because you have already invested in it.",
+  "Only future costs and benefits should decide the next step - the past is spent either way. It is why founders keep building ideas customers don't want, and why a good pivot feels painful even when it is right.",
+  "The weeks {company} already put into its current idea are gone whatever you decide; the only question is whether the NEXT weeks are best spent on it.",
+  "pivot validation", "pivot")
 T("revenue", "Revenue", "finance",
   "Money customers pay you for the product. Also called sales or 'the top line'.",
   "Revenue is the most honest form of validation: people vote with their wallets.",
@@ -114,7 +120,7 @@ T("pricing", "Pricing", "startup",
   "wtp revenue arpu", "revenue wtp")
 T("costs", "Costs (expenses)", "finance",
   "Money the company spends: your living costs/salary, servers, AI compute, ads, people.",
-  "Every dollar of cost shortens your runway unless it brings back more than a dollar.",
+  "Every euro of cost shortens your runway unless it brings back more than a euro.",
   "{company} spends about {costs_month} per month right now.",
   "burn_rate fixed_variable_costs", "revenue")
 T("profit", "Profit", "finance",
@@ -153,23 +159,28 @@ T("burnout", "Burnout", "startup",
   "Your energy is {energy}/100. `rest` restores it; `crunch` trades it for extra hours.",
   "founder", "founder")
 
+T("opportunity_cost", "Opportunity cost", "startup",
+  "The value of the best alternative you give up when you choose something. For a solo founder, the real price of any task is the hours it takes away from everything else.",
+  "You have about 50 working hours a week and a hundred possible tasks. An hour on a nice-to-have feature is an hour not spent talking to customers or selling. 'Is this the best use of my next hour?' is the question that never goes out of date.",
+  "Every hour {company} spends polishing is an hour not spent on interviews or sales - with {runway} of runway, hours are the real currency.",
+  "founder costs burnout", "founder")
 T("partita_iva", "Partita IVA and the flat-rate regime (regime forfettario)", "finance",
   "The Partita IVA is the VAT/tax number every Italian business needs before it can invoice. A person working alone usually opens one as a sole trader; the 'regime forfettario' is a simplified flat tax for sole traders with up to EUR 85,000 of revenue a year.",
-  "It is how most Italian solo founders sell their very first euro of services, before a company exists. A new activity on the flat-rate regime can pay a 5% substitute tax for its first five years (15% afterwards), on a fixed share of revenue - but it applies to a person, not to a company, so it ends when you move the business into an SRL.",
+  "It is how most Italian solo founders sell their very first euro of services, before a company exists. A new activity on the flat-rate regime can pay a 5% substitute tax for its first five years (15% afterwards), on a fixed share of revenue - but it applies to a person, not to a company, so it ends when you move the business into an SRL. Flat-rate invoices carry no VAT, and INPS pension contributions (about 26% for freelancers) usually cost more than the tax itself.",
   "Before {company} is a company you could test the idea as a sole trader: open a Partita IVA (free, online) and invoice the first customers. With {revenue_month} of monthly revenue you'd be far under the EUR 85,000 a year limit.",
   "srl iva_vat e_invoicing", "founder revenue")
 T("srl", "SRL and SRLS (the Italian limited company)", "finance",
-  "SRL (societa a responsabilita limitata) is the standard Italian limited-liability company. You set it up with a notary; the minimum capital is EUR 10,000, of which 25% must be paid in at the start. An SRLS (semplificata) can start with EUR 1 of capital using a standard statute, with almost no notary fee.",
-  "A company is a separate legal person: it can sign contracts, take investment and issue shares, and its debts are normally not yours. Investors invest in companies, not in sole traders. Setting up costs roughly EUR 2,500-4,500 for an SRL (notary, taxes, registration) or a few hundred euro for an SRLS - but both then cost money every year (accountant, filings, chamber of commerce fee).",
+  "SRL (societa a responsabilita limitata) is the standard Italian limited-liability company. You set it up with a notary. Capital can be as low as EUR 1 (below EUR 10,000 it must be paid in full, in cash; from EUR 10,000 up, 25% is paid at the start). An SRLS (semplificata) also starts from EUR 1 but must use the standard government statute, and the notary charges no fee for it.",
+  "A company is a separate legal person: it can sign contracts, take investment and issue new stakes (quote), and its debts are normally not yours. Investors invest in companies, not in sole traders. Setting up costs roughly EUR 2,500-4,500 for an SRL (notary, taxes, registration) or a few hundred euro for an SRLS - but both then cost money every year (accountant, filings, chamber of commerce fee).",
   "{company} would become '{company} S.r.l.' in the Registro delle Imprese. One founder can own 100% of it (an 'SRL unipersonale'). Until then, everything is in your own name.",
   "limited_liability startup_innovativa equity", "founder costs")
 T("startup_innovativa", "Startup innovativa (Italy's innovative-startup status)", "startup",
-  "A special legal status for young Italian companies (SRL or SpA, at most five years old, a micro/small/medium enterprise, not mainly consulting) that meet at least one innovation test: a patent or registered software, enough R&D spending, or a qualified team. Registration is a self-declaration in a special section of the business register.",
-  "It unlocks benefits: exemption from some registration fees and stamp duties, flexible employment and equity rules, tax incentives for people who invest in you, easier access to programmes like Smart&Start Italia. The 2024 reform (Law 193/2024) tightened the rules and shortened how long you keep the status - check the current terms before relying on it.",
+  "A special legal status for young Italian companies (an SRL, SpA or cooperative that is a micro/small/medium enterprise and not mainly consulting or agency work) that meet at least one innovation test: a patent or registered software, enough R&D spending, or a qualified team. Registration is a self-declaration in a special section of the business register.",
+  "It unlocks benefits: exemption from some registration fees and stamp duties, flexible employment and equity rules, tax incentives for people who invest in you, easier access to programmes like Smart&Start Italia. The 2024 reform (Law 193/2024) tightened the rules: the status now lasts three years, extendable if the company shows growth - check the current terms before relying on it.",
   "{company} could qualify once it is an SRL: registered software (the product your agents build) is one of the three innovation tests.",
   "srl investor_tax_incentive non_dilutive", "srl")
 T("iva_vat", "IVA / VAT (and selling across the EU)", "finance",
-  "VAT (IVA in Italy, 22% standard rate) is a tax added to the price and passed on to the state; businesses collect it on sales and recover the VAT they paid on costs. Selling digital services to consumers in other EU countries means charging THEIR country's VAT once your EU-wide cross-border consumer sales pass EUR 10,000 a year, declared through the EU One-Stop Shop (OSS).",
+  "VAT (IVA in Italy, 22% standard rate) is a tax added to the price and passed on to the state; businesses collect it on sales and recover the VAT they paid on costs (sole traders on the flat-rate regime are the exception: they charge none and recover none). Selling digital services to consumers in other EU countries means charging THEIR country's VAT once your EU-wide cross-border consumer sales pass EUR 10,000 a year, declared through the EU One-Stop Shop (OSS).",
   "Your price to consumers must include VAT, so a EUR 9.99 subscription brings you about EUR 8.19 in Italy. Getting VAT wrong is one of the most common and expensive early mistakes - and it is a reason founders use payment providers that calculate it.",
   "If {company} charges {price} to consumers, part of it is VAT. Business customers with a VAT number in another EU country are usually invoiced without VAT (reverse charge).",
   "e_invoicing pricing", "revenue")
@@ -212,7 +223,7 @@ T("prompt", "Prompt", "ai",
   "spec context", "llm")
 T("system_prompt", "System prompt", "ai",
   "Standing instructions a model receives before the user's message: its role, rules and style. Agent tools build one for every session.",
-  "It shapes every answer without being repeated. Project memory files (AGENTS.md, CLAUDE.md) are loaded into it - that is why they work.",
+  "It shapes every answer without being repeated. Project memory files (AGENTS.md, CLAUDE.md) work the same way: the agent tool loads them into the context at the start of every session, next to the system prompt.",
   "Each of {company}'s agent runs starts from a system prompt plus your spec; the `memory` upgrade adds agents/AGENTS.md to it.",
   "prompt agents_md context", "prompt")
 T("spec", "Spec (specification)", "ai",
@@ -270,6 +281,11 @@ T("hallucination", "Hallucination", "ai",
   "It is the characteristic failure of LLMs. You cannot prompt it away entirely; you catch it with tests and review.",
   "In agents/runs/, compare report.md with tests.log: a report claiming success while the log shows FAIL is a hallucination.",
   "code_review tests evals", "llm agent")
+T("nondeterminism", "Non-determinism (same prompt, different result)", "ai",
+  "An LLM picks each next token by sampling from probabilities, so the same prompt can produce a different answer each time - a different plan, different code, a different bug.",
+  "One good run proves little and one bad run proves little. That is why agent work needs tests, evals and review on EVERY run, instead of trust built on a run that happened to go well.",
+  "Two agent runs on the same {company} spec can come back with different quality and different bugs - your tests and review decide what ships, not luck.",
+  "llm hallucination tests evals", "llm")
 T("code_review", "Review (code review)", "ai",
   "Reading and checking work before it is merged into the product.",
   "'Trust but verify': the reviewer is the last guardrail between agent mistakes and your customers. Skipping it is the classic way bugs reach production.",
@@ -445,7 +461,7 @@ T("benchmark", "Benchmarks (what 'good' looks like)", "metrics",
   "kpi churn cac", "kpi")
 T("churn", "Churn", "metrics",
   "The share of customers (or revenue) you lose in a period. Monthly churn of 5% = 5 of every 100 customers cancel each month.",
-  "Churn is a leak in the bucket. With high churn, growth spending is poured away - and it is the clearest sign the product isn't essential.",
+  "Churn is a leak in the bucket, and it compounds: 5% a month means losing about 46% of your customers in a year (0.95^12 = 0.54). With high churn, growth spending is poured away - and it is the clearest sign the product isn't essential.",
   "{company}'s monthly churn is about {churn}. At that rate a customer stays about {lifetime} months on average.",
   "retention ltv pmf", "subscription")
 T("retention", "Retention", "metrics",
@@ -464,7 +480,7 @@ T("cogs", "COGS (cost of goods sold)", "finance",
   "Serving one {company} customer costs about {cogs} per month.",
   "gross_margin fixed_variable_costs", "costs")
 T("gross_margin", "Gross margin", "finance",
-  "(Revenue - COGS) / revenue: the share of each revenue dollar left after the direct cost of delivering the product.",
+  "(Revenue - COGS) / revenue: the share of each euro of revenue left after the direct cost of delivering the product.",
   "Software classically has 70-90% gross margin, which is why investors love it. Low margin means you need far more revenue for the same profit.",
   "{company}'s gross margin is {margin}.",
   "cogs unit_economics ltv", "cogs")
@@ -501,7 +517,7 @@ T("pmf", "Product-market fit (PMF)", "startup",
 T("premature_scaling", "Premature scaling", "startup",
   "Spending heavily on growth (ads, hires) before the product retains customers.",
   "You pay to acquire customers who leave: a treadmill that burns cash.",
-  "With {churn} churn, every ad dollar at {company} buys a customer who stays about {lifetime} months.",
+  "With {churn} churn, every ad euro at {company} buys a customer who stays about {lifetime} months.",
   "pmf cac churn", "pmf cac")
 T("conversion", "Conversion rate", "metrics",
   "The share of people who take the next step: visitor -> signup -> paying customer.",
@@ -623,7 +639,7 @@ T("launch", "Launch", "gtm",
   "gtm traction", "gtm")
 T("positioning", "Positioning", "gtm",
   "How you want customers to think of your product compared to alternatives: for whom, for what, and why you instead of others.",
-  "Clear positioning makes every marketing dollar work harder.",
+  "Clear positioning makes every marketing euro work harder.",
   "{company} vs {competitor}: what do you do for your ICP that they don't?",
   "value_proposition competitor", "icp")
 T("value_proposition", "Value proposition", "gtm",
@@ -735,7 +751,7 @@ T("angel", "Angel investor", "vc",
   "investors/angel_rossi.txt is an angel. Angels at {company} invest through SAFEs.",
   "vc safe warm_intro", "investor")
 T("investor_tax_incentive", "Tax incentives for startup investors (Italy)", "vc",
-  "Italy lets individuals deduct part of what they invest in innovative startups from their income tax: a 30% deduction, and a 65% deduction under the EU 'de minimis' rules (the startup files a request first and the company's de minimis aid is capped). The rules were changed several times in 2025-2026 - check the current status with MIMIT before relying on it.",
+  "Italy lets individuals deduct part of what they invest in an innovative startup from their income tax: 65% under the EU 'de minimis' route (up to EUR 100,000 a year; the startup must file a request with MIMIT BEFORE the money arrives), or the ordinary 30% (up to EUR 1 million a year; extended by the EU to 2031 in December 2026 after a gap in early 2026). These rules change often - check the current MIMIT guidance before relying on them.",
   "For an Italian angel it can make your round much cheaper: investing EUR 10,000 might cost them EUR 3,500-7,000 after tax. Knowing this, and having your startup-innovativa status in order, is a selling point in an Italian pitch.",
   "An Italian angel looking at {company} will ask: 'are you a startup innovativa, and can I use the deduction?'",
   "angel startup_innovativa", "angel startup_innovativa")
@@ -920,7 +936,7 @@ T("pro_rata", "Pro-rata rights", "vc",
   "An angel with 5% of {company} and pro-rata rights may buy 5% of your next round.",
   "dilution round", "dilution")
 T("burn_multiple", "Burn multiple", "vc",
-  "Net burn divided by net new ARR: how many dollars you burn to add one dollar of yearly recurring revenue.",
+  "Net burn divided by net new ARR: how many euro you burn to add one euro of yearly recurring revenue.",
   "A measure of growth efficiency. Under 1.5 is great, over 3 is worrying.",
   "{company}'s burn multiple is {burn_multiple}.",
   "burn_rate arr", "burn_rate arr")
@@ -998,7 +1014,7 @@ T("balance_sheet", "Balance sheet", "finance",
   "{company}: assets = {cash} cash; liabilities = {loan_balance} of loans.",
   "income_statement debt", "cash_flow")
 T("working_capital", "Working capital", "finance",
-  "Money tied up in day-to-day operations: what customers owe you minus what you owe suppliers.",
+  "Current assets minus current liabilities: the money tied up in running the business day to day. In a small software company it is mostly cash plus what customers owe you, minus what you owe suppliers, staff and the tax office in the coming months.",
   "Fast-growing B2B companies can be profitable on paper and still run out of cash waiting for invoices to be paid.",
   "Net-30 deals at {company} mean you deliver (and pay costs) a month before the cash arrives.",
   "payment_terms cash_flow", "cash_flow payment_terms")
@@ -1019,7 +1035,7 @@ T("principal", "Principal", "finance",
   "interest amortization", "debt")
 T("interest", "Interest and APR", "finance",
   "The price of borrowing, as a yearly percentage of the outstanding principal (APR = annual percentage rate).",
-  "Compare loans by APR and total cost, not by the monthly payment.",
+  "Compare loans by APR and total cost, not by the monthly payment. In Italy the nominal rate is the TAN and the all-in APR (with fees) is the TAEG - compare TAEGs.",
   "€20,000 at 9% APR costs about €1,800 in interest in the first year.",
   "principal amortization", "principal")
 T("amortization", "Amortization (loan repayment schedule)", "finance",
@@ -1048,7 +1064,7 @@ T("covenant", "Covenant", "finance",
   "{company}'s term loans require a minimum cash balance; dipping below triggers a penalty.",
   "debt", "debt")
 T("dscr", "Debt service coverage (DSCR)", "finance",
-  "Operating profit divided by loan payments: can the business's earnings cover its debt?",
+  "Cash flow available for debt (often approximated by EBITDA) divided by the year's loan payments, interest plus principal: can the business's earnings cover its debt?",
   "Banks want it above about 1.25. Below 1 you are paying the loan out of savings.",
   "{company}'s DSCR right now: {dscr}.",
   "debt ebitda", "amortization ebitda")
@@ -1150,8 +1166,9 @@ DEEPER = {
              "platform (a feature becomes the product), business model (e.g. B2C to B2B). Most pivots keep the team "
              "and what was learned - that is what separates a pivot from starting over.",
     "pricing": "Common models: flat subscription, per seat (per user), usage-based, tiered (good/better/best), freemium, "
-               "transaction fee. Price to the VALUE the customer gets, not to your cost. A price increase that loses "
-               "fewer than about 1 in 5 customers usually raises revenue.",
+               "transaction fee. Price to the VALUE the customer gets, not to your cost. The arithmetic of a price rise: "
+               "raising the price by X% keeps revenue equal if you lose X/(100+X) of your customers - a 25% rise "
+               "breaks even at losing 1 customer in 5, a 10% rise at about 1 in 11. Lose fewer and revenue goes up.",
     "burn_rate": "Gross burn = everything you spend in a month. Net burn = gross burn minus revenue. When someone says "
                  "'burn' without qualification they usually mean net burn - ask if unsure.",
     "runway": "Founders usually plan 18-24 months of runway after a raise, start the next raise with 9-12 months left, "
@@ -1217,7 +1234,10 @@ DEEPER = {
     "moat": "Common moats: network effects, switching costs, economies of scale, brand, proprietary data, regulation "
             "or licences. 'We are better' or 'we are first' are not moats - they are head starts.",
     "equity": "Shares are usually split into common (founders, employees) and preferred (investors). A company can "
-              "issue new shares at any time with board approval, which is why ownership percentages change.",
+              "issue new shares (with the approval its rules require), which is why ownership percentages change. In "
+              "Italy an SRL has 'quote' (stakes), not shares; an SpA has shares (azioni). A startup-innovativa SRL may "
+              "create categories of quote with different rights - that is how investor preferences are written in an "
+              "Italian SRL.",
     "safe": "Created by Y Combinator in 2013. Since 2018 the standard is the 'post-money SAFE': the cap is measured "
             "after all SAFE money, which makes each SAFE's final percentage easy to compute (amount / cap) - and "
             "makes the dilution of stacking many SAFEs land entirely on the founders.",
@@ -1234,7 +1254,10 @@ DEEPER = {
     "liquidation_preference": "Market standard in most rounds: 1x non-participating. Preferences above 1x or "
                               "participation appear mainly in hard markets or troubled companies.",
     "option_pool": "Pool size is usually justified by a hiring plan: how much equity the next 12-24 months of hires "
-                   "need. Negotiate it down to the plan; an oversized pool is pure dilution for you.",
+                   "need. Negotiate it down to the plan; an oversized pool is pure dilution for you. In Italy an ordinary SRL "
+                   "cannot easily grant options on its quote; startup-innovativa SRLs get exceptions (categories of "
+                   "quote, dealing in their own quote) and a tax-advantaged 'work for equity' scheme, and many companies "
+                   "use participating financial instruments (SFP) or convert to an SpA.",
     "vesting": "Standard: 4 years with a 1-year cliff, then monthly. 'Acceleration' clauses vest shares early on a "
                "sale ('single trigger') or on a sale plus being let go ('double trigger').",
     "board": "Early boards are often 3 seats: two founders and one investor, or one founder, one investor and one "

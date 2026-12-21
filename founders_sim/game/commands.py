@@ -894,7 +894,7 @@ GAME_MAN = {
              "Acceptance tests, Out of scope) with nano or echo >>. `spec check` scores it 0-100 and says what is missing. "
              "Spec quality drives how much agents get done and how many bugs they create."),
     "agent": ("agent - direct your AI coding agents", "agent run <spec> [--agents N] [--model fast|smart] | agent status | agent models | agent discard <run>",
-              "`agent run` starts agents on a spec: costs compute dollars and hours, writes agents/runs/<run>/. "
+              "`agent run` starts agents on a spec: costs compute money (euro) and hours, writes agents/runs/<run>/. "
               "More agents = more done per run, but conflicts unless the spec has at least as many separate tasks. "
               "Default model: $AGENT_MODEL."),
     "review": ("review - check an agent run before merging", "review [<run>] [--deep]",

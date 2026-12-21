@@ -36,6 +36,7 @@ The concepts and formulas are real; the world around them is smaller. Know the d
 MONEY AND CUSTOMERS
 - Customers are a number, not individuals. One blended churn rate; no cohorts tracked separately.
 - One price for all self-serve customers. Revenue arrives weekly. No taxes, VAT or depreciation.
+- Italian taxes, VAT and company formation are taught in the notebook, not simulated in your cash.
 - "Fit" is one score. Real product-market fit is judged from retention, usage and what customers say.
 - The valuation in `metrics` is a formula. Real startup valuations are negotiated.
 
@@ -56,6 +57,15 @@ THE SHELL
 - Real bash syntax for what is implemented. Not implemented: while/case/functions, $((arithmetic)),
   here-documents, job control (&), sed/awk beyond the basics, and real programs like git or python.
 - `nano` here is a simple editor; real nano saves with Ctrl+O and exits with Ctrl+X.
+
+HOW LONG WHAT YOU LEARN STAYS TRUE (the LASTS line of each notebook entry)
+- Principles (most entries): runway, churn, dilution, specs, tests, pipes... true in any year, any country.
+  Think grammar: learn it once.
+- Current practice (~): AGENTS.md, MCP, skills, hooks, worktrees, SAFEs... the problem they solve is
+  permanent, the tools and names change fast. Think fashion: the need to dress stays, the styles change.
+- Law and numbers (§): Partita IVA, VAT, SRL, startup innovativa, grants, taxes, the AI Act, and every
+  benchmark under GO DEEPER. Think weather report: true for a place and a date. Each lists its sources
+  and the month they were checked - re-check before acting on them.
 """
 
 

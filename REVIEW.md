@@ -95,6 +95,7 @@ In this order — each is short enough to read in one sitting and builds on the 
 | **`nano` is a multi-line prompt**, not a nano clone. | Editing specs needs an editor; emulating nano's UI teaches little. Real nano's keys are in `man nano`. |
 | **Game files are read-only (`r--r--r--`), yours are not.** | A small, natural permissions lesson; `ls -l` shows the difference. |
 | **Italy and the EU first, in euro** (third pass): company setup (Partita IVA, SRL/SRLS, startup innovativa), VAT/OSS, e-invoicing, GDPR, the EU AI Act, Italian funding (Italian SAFE, investor tax incentives, Smart&Start, EIC) and taxes (IRES/IRAP, INPS). US venture vocabulary (SAFE, Delaware-style terms) stays, with notes on how it maps to Italy. | The player is an Italian solo founder; most VC vocabulary is American, but the paperwork, taxes and public money they will meet are Italian and European. |
+| **Every notebook entry says how long it stays true** (fundamentals re-check, December 2026): `LASTS:` is *principle* (true in any year and country - most entries), *current practice* (`~`: AGENTS.md, MCP, skills, hooks, worktrees, SAFEs - the problem is permanent, the tools change) or *law & numbers* (`§`: Italian tax, company law, grants, the AI Act; always sourced and dated). Principles with researched benchmarks say that the numbers are a dated snapshot. | The learner should know which parts are bedrock to learn once and which are a snapshot to re-check - "grammar vs. weather report". `research.SHELF` holds the classification; a test requires every law entry to have sources and a checked date. |
 | **Game commands live beside bash commands and obey pipes and redirects.** | `metrics | grep -i runway` should just work; one mental model. |
 
 **Decisions added in the second pass** (details and the problems behind them in `PLAYTEST.md`):
@@ -158,19 +159,19 @@ In this order — each is short enough to read in one sitting and builds on the 
 
 ## 5. The curriculum, in order
 
-### Vocabulary (212 terms)
+### Vocabulary (215 terms)
 
 Each term has: a plain definition, why it matters, an example filled with your company's numbers, and
-related terms; 65 key terms also have a "Go deeper" section and 46 cite sources with a checked date. Within a stage, terms are listed in teaching order; a term's prerequisites always come
+related terms; 69 key terms also have a "Go deeper" section and 46 cite sources with a checked date. Every entry also says how long it stays true (LASTS: principle, current practice, or law & numbers). Within a stage, terms are listed in teaching order; a term's prerequisites always come
 earlier (enforced by a test). Source: `founders_sim/learn/terms.py`.
 
-**Stage 1 — Foundations: problems, customers, money in and out** (27 terms)
+**Stage 1 — Foundations: problems, customers, money in and out** (29 terms)
 
-Startup → Founder → Problem (customer pain) → Customer interview → Hidden need (customer insight) → Willingness to pay (WTP) → Validation → Problem/solution fit → MVP (minimum viable product) → Iteration → Pivot → Revenue → Pricing → Costs (expenses) → Profit → Cash → Burn rate → Runway → Bootstrapping → Ramen profitable → Burnout → Partita IVA and the flat-rate regime (regime forfettario) → SRL and SRLS (the Italian limited company) → Startup innovativa (Italy's innovative-startup status) → IVA / VAT (and selling across the EU) → Electronic invoicing (fatturazione elettronica, SDI) → GDPR (EU data protection)
+Startup → Founder → Problem (customer pain) → Customer interview → Hidden need (customer insight) → Willingness to pay (WTP) → Validation → Problem/solution fit → MVP (minimum viable product) → Iteration → Pivot → Sunk cost (and the sunk-cost fallacy) → Revenue → Pricing → Costs (expenses) → Profit → Cash → Burn rate → Runway → Bootstrapping → Ramen profitable → Burnout → Opportunity cost → Partita IVA and the flat-rate regime (regime forfettario) → SRL and SRLS (the Italian limited company) → Startup innovativa (Italy's innovative-startup status) → IVA / VAT (and selling across the EU) → Electronic invoicing (fatturazione elettronica, SDI) → GDPR (EU data protection)
 
-**Stage 2 — Building with AI agents** (44 terms)
+**Stage 2 — Building with AI agents** (45 terms)
 
-LLM (large language model) → AI agent (coding agent) → Tool use (function calling) → Agentic loop → Prompt → System prompt → Spec (specification) → Context (and context window) → Context engineering → RAG (retrieval-augmented generation) → Token → Compute budget → Model tier (fast vs. smart) → Task decomposition → Acceptance criteria → Spec-driven development → Hallucination → Review (code review) → Human in the loop → Bug → Automated tests → Merge (ship) → Version control (git) → Technical debt → Refactoring → Incident → Plan mode (plan before code) → Project memory file (AGENTS.md / CLAUDE.md) → Skills and plugins (packaged know-how for agents) → Parallel agents → Isolated workspaces (git worktrees) → Coordination cost → Subagents (orchestration) → CI (continuous integration) → Regression → Evals (evaluation suite) → Fine-tuning → Guardrails (sandbox and permissions) → Hooks (automatic guardrails) → Prompt injection → Security of AI-written code → MCP (Model Context Protocol) → What AI really does to developer productivity → EU AI Act
+LLM (large language model) → AI agent (coding agent) → Tool use (function calling) → Agentic loop → Prompt → System prompt → Spec (specification) → Context (and context window) → Context engineering → RAG (retrieval-augmented generation) → Token → Compute budget → Model tier (fast vs. smart) → Task decomposition → Acceptance criteria → Spec-driven development → Hallucination → Non-determinism (same prompt, different result) → Review (code review) → Human in the loop → Bug → Automated tests → Merge (ship) → Version control (git) → Technical debt → Refactoring → Incident → Plan mode (plan before code) → Project memory file (AGENTS.md / CLAUDE.md) → Skills and plugins (packaged know-how for agents) → Parallel agents → Isolated workspaces (git worktrees) → Coordination cost → Subagents (orchestration) → CI (continuous integration) → Regression → Evals (evaluation suite) → Fine-tuning → Guardrails (sandbox and permissions) → Hooks (automatic guardrails) → Prompt injection → Security of AI-written code → MCP (Model Context Protocol) → What AI really does to developer productivity → EU AI Act
 
 **Stage 3 — Growth and unit economics** (31 terms)
 
@@ -209,7 +210,7 @@ variable, and writing an executable script. The game checks the real state of th
 
 ## 6. How the quality bar was checked
 
-- **85 automated tests** (`python3 -m pytest`, ~5 s): real-bash behaviour and error messages (including
+- **88 automated tests** (`python3 -m pytest`, ~5 s): real-bash behaviour and error messages (including
   `sed`, stderr redirection, `/dev/null`, exit status), sandboxing, curriculum integrity (complete, ordered,
   every term reachable, every generated question well-formed), metric formulas, spec scoring and copy
   detection, agent/review/merge rules, SAFE-conversion and priced-round share math, the liquidation
@@ -230,8 +231,8 @@ variable, and writing an executable script. The game checks the real state of th
   | difficulty 3 | wins, week ~23-29 | wins, week ~37-46 | always loses |
   | difficulty 5 | wins, week ~32-37 | mostly wins, week ~48-67 | always loses |
 
-- **Curriculum pace:** a simulated learner playing six runs (answering ~85% correctly) mastered 25 terms
-  after run 1, 83 after run 3 and 169 of 212 after run 6 (80%). The remaining terms belong to paths that bot
+- **Curriculum pace:** a simulated learner playing six runs (answering ~85% correctly) mastered 24 terms
+  after run 1, 88 after run 3 and 170 of 215 after run 6 (79%). The remaining terms belong to paths that bot
   never takes (loans, acquisitions); the focus system steers a human toward them.
 - **The README's Linux steps were executed as written** in a fresh clone and virtual environment, on
   Python 3.10 (Ubuntu 22.04's version) and 3.13; the game and all tests pass on both.
@@ -257,3 +258,31 @@ derived from week counts, not from timing a human.
 5. **Board meetings and investor updates.** After a priced round: a monthly update to write (a file the
    game scores for honesty and clarity) and quarterly board meetings where decisions can be vetoed -
    teaching governance, reporting and control.
+
+## 8. Fundamentals re-check (December 2026)
+
+Every term, bash lesson, quiz question and map phase was read again against current sources. Corrected:
+
+- **SRL capital**: an ordinary SRL can start from EUR 1 since 2013 (below EUR 10,000 paid in full, in cash, with a
+  legal reserve); the text wrongly said EUR 10,000 was the minimum. An SRL has *quote*, not shares.
+- **Flat-rate regime**: invoices carry no VAT and recover none; INPS contributions (26.07% gestione separata in 2026)
+  usually cost more than the 5% tax; the 5% needs a genuinely new activity; EUR 100,000 means leaving at once.
+- **VAT**: added the B2B reverse charge for EU business customers next to the OSS rule for consumers.
+- **Investor tax incentives**: 65% de minimis (from 2025, EUR 100k cap, MIMIT request before investing) and the
+  30% deduction, which lapsed on 1 January 2026 and was extended by the European Commission on 14 December 2026
+  to 2031 (effective 17 June 2026).
+- **Startup innovativa**: 3 years, extendable to 5 with growth conditions (MIMIT); the "at most five years old"
+  wording was removed.
+- **EU AI Act**: full timeline including the watermarking grace period to 2 December 2026.
+- **DORA 2025**: "very few trust AI" replaced by the actual figures (about a quarter trust it a lot, ~30% little or
+  not at all; throughput up, instability still up). OWASP: prompt injection #1 in 2025 and 2026, excessive agency #3 in 2026.
+- **Pricing**: the rule "losing fewer than 1 in 5 customers raises revenue" only holds for a 25% rise; replaced by the
+  general break-even X/(100+X). **Churn** now shows compounding (5%/month ≈ 46%/year). **Working capital** and
+  **DSCR** got their standard definitions. **Interest** maps APR to Italy's TAN/TAEG. **Equity/option pool** explain
+  SRL quote, work-for-equity and SFP.
+- Remaining "dollar" wording replaced by euro; the bash loop example quotes `"$f"`; `sed -i` notes the macOS difference.
+- **Added three evergreen fundamentals** that were missing: opportunity cost, sunk cost (taught on a pivot) and LLM
+  non-determinism.
+
+Still uncertain, and said so in the game: the maximum duration of startup-innovativa status (sources disagree),
+details of the 2026 Smart&Start decree, and the exact Official Journal dates of the AI Act Omnibus.

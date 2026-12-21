@@ -56,8 +56,9 @@ PHASES = [
          "Set a first price from what interviewees said they pay today for workarounds.",
          "Decide the smallest product that solves the core problem (the MVP scope)."],
         "1-4 weeks. A first paying user or a signed letter of intent is the milestone.",
-        ["To invoice as an individual: open a Partita IVA (free, online). A new activity on the regime forfettario "
-         "pays a 5% substitute tax for five years, up to EUR 85,000 revenue a year.",
+        ["To invoice as an individual: open a Partita IVA (free, online). A genuinely new activity on the regime "
+         "forfettario pays a 5% substitute tax for five years, up to EUR 85,000 revenue a year - its invoices carry "
+         "no VAT, and INPS pension contributions (about 26% for freelancers) are the bigger cost.",
          "Every Italian invoice is electronic (SDI) - pick invoicing software before the first sale.",
          "The moment you collect emails or accounts you handle personal data: privacy policy and GDPR basics."],
         {"startup": "Money - or a signature - is the only validation that counts.",
@@ -67,7 +68,7 @@ PHASES = [
         "Spending months on paperwork or a company before a single customer has committed.",
         ["idea pick", "price", "growth"],
         ["problem_solution_fit", "wtp", "pricing", "partita_iva", "e_invoicing", "gdpr"],
-        ["forfettario_2026", "forfettario_5pct", "einvoice_forf", "gdpr_text"]),
+        ["forfettario_2026", "forfettario_5pct", "forfettario_vat", "inps_gs_2026", "einvoice_forf", "gdpr_text"]),
     Phase(
         "build", "3. Build the MVP with AI agents",
         "Ship the smallest product that solves the core problem, built by agents you direct and check.",
@@ -79,7 +80,8 @@ PHASES = [
         "A narrow MVP often takes 2-8 weeks for one founder with agents. Costs: an AI coding subscription or API "
         "usage, hosting, a domain - typically tens to a few hundred euro a month.",
         ["Using customer data with an AI model makes the provider a data 'processor' under GDPR: check its terms.",
-         "AI features shown to users must say they are AI (EU AI Act transparency, from August 2026)."],
+         "AI features shown to users must say they are AI, and AI-generated content must be marked (EU AI Act "
+         "transparency, since August 2026)."],
         {"startup": "Build only what interviews asked for - every other feature is a guess paid in compute and debt.",
          "agents": "Spec quality drives everything: weak spec, more bugs, more debt, slower next time.",
          "terminal": "Verify, don't trust: `grep -c FAIL agents/runs/<run>/tests.log` before `merge`."},
@@ -118,13 +120,14 @@ PHASES = [
          "If raising: build a deck from real evidence, learn your numbers by heart, get warm introductions."],
         "Raising usually takes 3-6 months - start with 9-12 months of runway left. Directional 2025-26 ranges: "
         "European pre-seed rounds around EUR 0.5-1M at EUR 3-6M pre-money; Italy saw about EUR 1.7B of VC in 2025.",
-        ["SRL setup about EUR 2,500-4,500 with a notary (SRLS from a few hundred euro), plus yearly accountant and "
-         "chamber fees.",
-         "Early Italian rounds are usually an 'Italian SAFE' (advance toward a future capital increase) or a "
+        ["SRL setup about EUR 2,500-4,500 with a notary (SRLS from a few hundred euro; capital can start at EUR 1), "
+         "plus yearly accountant and chamber fees.",
+         "Early Italian rounds are often an 'Italian SAFE' (advance toward a future capital increase) or a "
          "convertible SFP, or a small direct capital increase - with a lawyer.",
-         "Investors in a startup innovativa may deduct part of the investment from their income tax (30% or 65% "
-         "de minimis; rules changed in 2025-26 - check).",
-         "Smart&Start Italia: interest-free loan up to 80% (90% for under-36 / women teams) of a EUR 100k-1.5M plan."],
+         "Investors in a startup innovativa may deduct part of the investment from their income tax: 65% (de minimis, "
+         "request to MIMIT before investing) or 30% (extended to 2031 in December 2026) - check the current rules.",
+         "Smart&Start Italia: interest-free loan for a EUR 100k-1.5M plan, covering most of it (80%; 90% for "
+         "under-36 / women teams) - part can become a grant if private investors join. Read the current call."],
         {"startup": "Every euro raised is priced in ownership; every euro borrowed must be repaid. Know which you need.",
          "agents": "Agents let a solo founder reach traction with far less money - which is leverage in negotiations.",
          "terminal": "`waterfall 3m` and `cat finance/captable.txt` show what a deal really means for you."},
@@ -133,7 +136,7 @@ PHASES = [
         ["deck", "network", "pitch", "ts", "captable", "waterfall", "loan"],
         ["srl", "startup_innovativa", "bootstrapping", "non_dilutive", "italian_safe", "investor_tax_incentive",
          "valuation", "dilution", "term_sheet"],
-        ["notaionline_srl", "startup_193", "italian_safe", "mimit_deminimis", "mimit_smartstart", "europe_preseed",
+        ["notaionline_srl", "startup_193", "italian_safe", "mimit_deminimis", "bonus30_eu", "mimit_smartstart", "smartstart_2026", "europe_preseed",
          "italy_vc_2025", "eic_accelerator"]),
     Phase(
         "grow", "6. Grow a repeatable business",
@@ -163,7 +166,8 @@ PHASES = [
          "Acquired: due diligence, the waterfall, often an earn-out - and a job at the buyer.",
          "Shut down: pay what you owe, tell customers early, keep the lessons. Most founders start again."],
         "Most outcomes take years. In Carta's US data about a third of new startups are now solo-founded; most successful startup exits are acquisitions, not IPOs.",
-        ["Closing or selling an SRL has its own formal steps (liquidation or share transfer with a notary)."],
+        ["Closing or selling an SRL has its own formal steps: a formal liquidation, or a transfer of the quote "
+         "(by notary, or by an accountant with digital signatures)."],
         {"startup": "Every outcome is decided by choices made in phases 1-6.",
          "agents": "Clean code and tests raise what a buyer pays; technical debt is found in due diligence.",
          "terminal": "Your history is your lab notebook: `history | grep pitch`."},

@@ -149,7 +149,8 @@ def glossary(s) -> dict:
     p = s.profile
     return {
         "tiers": [{"tier": t, "title": title,
-                   "terms": [{"id": x.id, "name": x.name, "status": p.term_status(x.id), "met": x.id in s.game.notebook}
+                   "terms": [{"id": x.id, "name": x.name, "status": p.term_status(x.id), "met": x.id in s.game.notebook,
+                              "shelf": x.shelf}
                              for x in TERMS.values() if x.tier == t]} for t, title in TIERS.items()],
         "lessons": [{"id": l.id, "title": l.title, "level": l.level, "level_title": LEVELS[l.level],
                      "status": p.bash_status(l.id), "met": "sh_" + l.id in s.game.notebook} for l in LESSONS.values()],
