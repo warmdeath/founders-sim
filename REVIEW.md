@@ -303,11 +303,11 @@ details of the 2026 Smart&Start decree, and the exact Official Journal dates of 
   on YouTube and the Carta article was left out. One link is Italian and commercial (Fiscozen) and is labelled as such.
 - 160 of 215 terms have a lab or a video. The rest are mostly definitions that a picture doesn't improve.
 
-## The course and git (stage 2 of 9)
+## The course and git (stages 2 and 3 of 9)
 
 The learner asked for "everything that makes a solo founder's workflow with today's AI tools work, nose to tail", as a course that is
-half simulator, half real project. `learn/roadmap.py` holds nine stages. Built so far: stage 1 (simulator half) and stage 2 (git) in full.
-Stages 3-9 are shown as planned.
+half simulator, half real project. `learn/roadmap.py` holds nine stages. Built so far: stage 1 (simulator half), stage 2 (git) and
+stage 3 (directing agents) in full. Stages 4-9 are shown as planned.
 
 Decisions:
 - Git is a real implementation of the object model, not a set of canned answers: blob, tree and commit ids equal real git's. That makes
@@ -316,8 +316,26 @@ Decisions:
   releases; merging by hand with `git merge` does not release, which is the lesson.
 - Missions are checked by one pasted line. 2.2 and 2.3 are computed; the others check the form and trust the learner.
 
-Simplified: objects are not compressed; only the top .gitignore is read; no rebase, worktree, partial staging or network; renames show as
+Simplified: objects are not compressed; only the top .gitignore is read; no rebase, partial staging or network; renames show as
 delete + add; a conflicting `git revert` changes nothing; `git diff` during a conflict is not the combined (`++`) form; the generated code
 never runs; `fix` does not change it.
 
-Ideas: let a bug count as fixed when the player repairs it by hand on the agent's branch; `git worktree`; stage 3 next.
+Ideas: let a bug count as fixed when the player repairs it by hand on the agent's branch.
+
+### Stage 3: directing agents
+
+- Six skills, each with a drill here and a mission on the laptop: memory file, plan, permission rules, hook, worktrees, clean context.
+- Drills run what the learner writes. d3 tries the rules against eight requests (one of them unannounced), d4 runs the guard script with
+  the same JSON a real agent tool pipes in. So "exit 1 does not block" is found by failing, not by reading.
+- For this the simulated bash learned `exit N` in scripts, `>&2`, `!` and `$(cat)`; ten guard-script lines are compared with real bash.
+- `git worktree add/list/remove/prune` is real too: about 40 steps are compared with real git.
+- Simplified: d3 models the rule order (deny, ask, allow) and `*`, not everything Claude Code does (it also splits `a && b`, knows
+  harmless commands, and has more modes). d6 ignores prompt caching and says so.
+- Not tried end to end: the missions need a Claude login, so nobody has walked 3.1-3.7 with the real program yet. Checked: the flags
+  against `claude --help` (2.1.354), the rest against the official docs, and every file to paste in real bash.
+
+### Web bugs found while reviewing PR #3
+
+Nine, all fixed with tests or a browser check: spec editor (blank after creating a spec, stale after terminal edits, agents run on the old
+text, edits lost), text in [brackets] swallowed, a finished run that came back and counted twice, reload during a question locked the
+player out, buttons failing after `cd`, old run's files in a new run, Tab and Up arrow never counted.

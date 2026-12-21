@@ -1261,6 +1261,15 @@ def cmd_sleep(ctx: Ctx):
 
 
 def cmd_exit(ctx: Ctx):
+    """In a script: end the script with this code (0 = all is well). At the prompt: leave the game."""
+    if ctx.args and not ctx.args[0].lstrip("-").isdigit():
+        ctx.err(f"bash: exit: {ctx.args[0]}: numeric argument required")
+        code = 2
+    else:
+        code = int(ctx.args[0]) % 256 if ctx.args else ctx.sh.last_status
+    if ctx.sh.scripts:
+        ctx.sh.leaving = code
+        return code
     ctx.sh.exit_requested = True
     return 0
 

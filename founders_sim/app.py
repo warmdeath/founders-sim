@@ -74,7 +74,8 @@ def build_shell(s: Session, state: dict | None = None) -> Shell:
     for name, fn in (("save", cmd_save), ("quit", cmd_quit), ("dash", cmd_dash)):
         sh.register(name, fn, "game", GAME_MAN[name][0].split(" - ", 1)[1])
         sh.manpages[name] = _man_text(name)
-    sh.commands["exit"] = sh.commands["logout"] = sh.commands["quit"]
+    sh.commands["logout"] = sh.commands["quit"]          # `exit` stays bash's own: inside a script it only ends the script
+    sh.manpages["exit"] = sh.manpages["quit"]
     return sh
 
 

@@ -1,10 +1,14 @@
 """The course, its real-laptop missions, the git drills, and the product's code repository."""
+import json
+import subprocess
+
 from founders_sim.game import agents, codebase
-from founders_sim.learn import roadmap
+from founders_sim.learn import agent_drills, agent_missions, roadmap
 from founders_sim.learn.bash_lessons import LESSONS
 from founders_sim.learn.missions import BY_ID
 from founders_sim.learn.profile import Profile
 from founders_sim.learn.sources import SOURCES
+from founders_sim.learn.terms import TERMS
 from founders_sim.shell import gitcmd
 from founders_sim.vfs import COMPANY, HOME
 from founders_sim.web.runner import Runner
@@ -28,6 +32,7 @@ def test_course_data_is_complete():
     for st in roadmap.STAGES:
         assert all(BY_ID[d].setup for d in st.drills) and all(x in SOURCES for x in st.sources)
         assert st.picture and st.goal and st.lasts and st.state in ("ready", "sim only", "planned")
+        assert all(x in TERMS for x in st.ideas) and [m.id for m in st.missions] == [f"{st.n}.{i}" for i in range(1, len(st.missions) + 1)]
     assert set(gitcmd.LESSON_OF.values()) | {"git_conflict"} == {x for x in LESSONS if x.startswith("git_")}
 
 
@@ -55,7 +60,7 @@ def test_real_missions_accept_what_git_really_prints():
          "git check-ignore -v .env")
     s.io.answers = ["## main...origin/main [ahead 2]", "## main...origin/main"]
     assert "Not yet" in run(s, "course done 2.7") and "done" in run(s, "course done 2.7")
-    assert "last mission" in s.io.output()
+    assert "course 3.1" in s.io.output()
     assert Profile.load().course == p.course                                    # remembered for the next run
 
 
@@ -99,6 +104,109 @@ def test_drills_can_be_solved_with_git():
     assert "sh_git_conflict" in s.game.notebook
     run(s, "course drill g4")                                                   # starting over from inside the folder is fine
     assert s.fs.is_dir(s.shell.cwd)
+
+
+def test_agent_drills_say_what_is_wrong_until_it_is_right():
+    s = make_session()
+    practice = f"{COMPANY}/agents/practice"
+
+    # d1: the reasons come one by one, the most dangerous first
+    assert "secret" in run(s, "course drill d1", "answer d1")
+    mem = practice + "/memory/CLAUDE.md"
+    text = s.fs.read(mem)
+    text = "".join(x for x in text.splitlines(True) if "sk_live" not in x)
+    s.fs.write(mem, text)
+    assert "stopped being true" in run(s, "answer d1")
+    s.fs.write(mem, "# Tidy\n- Test: ./check.sh\n- Database: Postgres\n")
+    assert "prices.py" in run(s, "answer d1")
+    s.fs.write(mem, "# Tidy\n- Test: ./check.sh\n- prices.py: ask first\n- Work on a branch\n" + "- be nice\n" * 20)
+    assert "12" in run(s, "answer d1")
+    s.fs.write(mem, "# Tidy\n- Test: ./check.sh\n- prices.py: ask first\n- Work on a branch\n")
+    assert "Correct" in run(s, "answer d1") and s.profile.terms["agents_md"]["ok"] == 1
+
+    assert "Not yet" in run(s, "course drill d2", "answer d2 3") and "Correct" in run(s, "answer d2 step 5")
+
+    # d3: the rules are tried out
+    rules = practice + "/rules/.claude/settings.json"
+    assert "git push origin main" in run(s, "course drill d3", "answer d3")
+    s.fs.write(rules, '{"permissions": {"allow": ["Bash"],}}')
+    assert "not valid JSON" in run(s, "answer d3")
+    s.fs.write(rules, json.dumps({"permissions": {"allow": ["Bash"], "ask": ["Bash(git push *)", "Bash(npm *)"],
+                                                  "deny": ["Read(./.env)", "Bash(rm -rf *)", "Bash(git push --force *)"]}}))
+    assert "curl" in run(s, "answer d3")                                        # what nobody thought of must not run by itself
+    s.fs.write(rules, json.dumps({"permissions": {"allow": ["Bash(./check.sh)", "Bash(git diff *)"],
+                                                  "deny": ["Read(./.env)", "Bash(rm -rf *)", "Bash(git push --force *)"]}}))
+    assert "Correct" in run(s, "answer d3")
+
+    # d4: the script is run
+    assert "only 2 stops" in run(s, "course drill d4", "answer d4")
+    run(s, f"cd {practice}/guard", "sed -i 's/exit 1/exit 2/' guard.sh")
+    assert "isn't told why" in run(s, "answer d4")
+    run(s, "sed -i 's/founder.\"/founder.\" >\\&2/' guard.sh")
+    assert "--force" in run(s, "answer d4")
+    run(s, "sed -i \"s/grep -q 'rm -rf'/grep -qE 'rm -rf|--force'/\" guard.sh")
+    assert "2" in run(s, "./guard.sh < call_1.json", "echo $?")
+    assert "Correct" in run(s, "answer d4"), s.fs.read(practice + "/guard/guard.sh")
+    assert not s.shell.exit_requested
+
+    # d5: a second desk
+    assert "still says 90" in run(s, "course drill d5", "answer d5")
+    run(s, f"cd {practice}/desks", "git worktree add ../quickfix main", "cd ../quickfix", "sed -i 's/90 euro/9 euro/' page.html")
+    assert "still says 90" in run(s, "answer d5")                               # not committed yet
+    assert "Correct" in run(s, "git commit -am 'Right price'", "answer d5")
+    assert s.profile.bash_status("git_worktree") != "unseen"
+    run(s, "cd ../desks", "git worktree remove ../quickfix", "course drill d5")  # and it can be done again
+    s.fs.write(practice + "/desks/checkout.py", "x\n")
+    assert "half-finished" in run(s, "answer d5")
+
+    assert "one of the four" in run(s, "course drill d6", "answer d6 275")
+    assert "every time" in run(s, "answer d6 200")
+    assert "Correct" in run(s, "answer d6 1100")
+    for text in ("1,100", "1.100", "1.1M", "1100000", "1100 thousand"):
+        assert agent_drills.why_not_bill(s, text) == ""
+    assert roadmap.progress(s.profile, roadmap.STAGES[2])["drills"] == 6
+    assert all(x in s.game.notebook for x in roadmap.STAGES[2].ideas)           # the drills teach every idea of the stage
+
+
+def test_the_settings_a_mission_gives_do_what_it_says():
+    p = agent_missions.RULES["permissions"]
+    assert agent_drills.decide(p, "Read", ".env") == "deny" and agent_drills.decide(p, "Bash", "./check.sh") == "allow"
+    assert agent_drills.decide(p, "Bash", "git push origin main") == "ask" and agent_drills.decide(p, "Bash", "git push --force x") == "deny"
+
+
+def test_agent_mission_files_work_in_real_bash_and_here(tmp_path):
+    """The files the learner pastes on a real computer, tried in both worlds."""
+    M = agent_missions
+    s = make_session()
+    run(s, "mkdir -p ~/my-product/.claude/hooks", "cd ~/my-product")
+    (tmp_path / ".claude/hooks").mkdir(parents=True)
+    for m in M.AGENT_MISSIONS:
+        for path, text in m.files:
+            mode = 0o755 if path.endswith(".sh") else 0o644
+            s.fs.write(f"{HOME}/my-product/{path}", text, mode=mode)
+            (tmp_path / path).write_text(text)
+            (tmp_path / path).chmod(mode)
+
+    def real(line):
+        return subprocess.run(["bash", "-c", line], cwd=tmp_path, capture_output=True, text=True).stdout
+    for line in ("echo '<title>x</title>' > index.html; ./check.sh; echo $?", "echo TODO >> index.html; ./check.sh; echo $?",
+                 "echo hi > index.html; ./check.sh; echo $?", M.GUARD_TRY):
+        assert run(s, line).strip() == real(line).strip(), line
+    assert roadmap.MISSIONS["3.5"].check(real(M.GUARD_TRY)) == ""
+    settings = tmp_path / ".claude/settings.json"
+    settings.write_text(M.pretty(M.RULES).replace("\n", "\n\n") + "   ")          # pasted with other spaces: still the same id
+    assert roadmap.MISSIONS["3.4"].check(real(M.JSON_ID)) == ""
+    settings.write_text(M.pretty(M.RULES).replace("deny", "allow"))
+    assert roadmap.MISSIONS["3.4"].check(real(M.JSON_ID))
+    assert "cd ~/my-product" in run(s, "course 3.5") and "\n#!/bin/bash\n" in run(s, "course 3.5")          # not indented
+
+
+def test_agent_missions_check_the_proof():
+    right = {"3.1": "2.1.354 (Claude Code)", "3.2": "Lanterna.", "3.3": "a1b2c3d Merge branch 'questions'",
+             "3.6": "a1b2c3d Merge branch 'worktree-help' b2c3d4e Merge branch 'worktree-about' ", "3.7": "41.5k 18k"}
+    for mid, text in right.items():
+        assert roadmap.MISSIONS[mid].check(text) == "", mid
+    assert "BEFORE" in roadmap.MISSIONS["3.7"].check("18k 41k") and roadmap.MISSIONS["3.1"].check("command not found")
 
 
 # ------------------------------------------------------- the product's code

@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Callable
 
+from rich.markup import escape
 from rich.panel import Panel
 from rich.text import Text
 
@@ -16,7 +17,7 @@ from ..vfs import COMPANY, File
 from .bash_lessons import LESSONS, ORDER as BASH_ORDER
 from .subjects import SUBJECTS, tag
 from .terms import TERMS
-from . import notebook, drills
+from . import agent_drills, notebook, drills
 
 
 # =================================================================== missions
@@ -223,7 +224,9 @@ class Challenge:
     terms: tuple = ()              # vocabulary this practises (agent challenges)
     subject: str = "terminal"
     files: dict = field(default_factory=dict)   # practice files, created when the challenge is sent
-    setup: Callable | None = None  # (session) -> None : builds a practice repository (git drills)
+    setup: Callable | None = None  # (session) -> None : builds the practice folder (drills)
+    why_not: Callable | None = None  # (session, answer) -> what is still wrong ("" = solved); used instead of the hint
+    after: str = ""                # what to take away, shown once it is solved
 
 
 def _files(s, rel: str):
@@ -313,6 +316,13 @@ REPORTS = {**_agent_report("alpha", "login", "All tests pass. Ready to merge.", 
            **_agent_report("delta", "export", "All tests pass. Ready to merge.", 0)}
 
 
+def _agent_drill(cid: str, title: str, text: str, hint: str, ready, name: str, terms: tuple, after: str, skills: tuple = ()) -> Challenge:
+    """A drill of stage 3: its folder comes from agent_drills.setup_<name>, its check from why_not_<name>."""
+    why_not = getattr(agent_drills, "why_not_" + name)
+    return Challenge(cid, title, text, hint, ready, lambda s, a: not why_not(s, a), skills, terms, "agents",
+                     setup=getattr(agent_drills, "setup_" + name), why_not=why_not, after=after)
+
+
 CHALLENGES = [
     Challenge("c1", "Count the inbox", "How many entries are in your inbox folder right now (files and folders)?",
               "ls inbox | wc -l", lambda s: s.game.week >= 3,
@@ -381,6 +391,35 @@ CHALLENGES = [
               "branch agent/longer-trial. Merge it into main so that BOTH changes survive. Then: answer g4",
               "git merge agent/longer-trial, then edit prices.py: keep PRICE = 12 and TRIAL_DAYS = 30, delete the three marker lines, git add, git commit",
               lambda s: s.game.flag("merges") >= 3, drills.check_conflict, ("git_merge", "git_conflict"), setup=drills.setup_conflict),
+    _agent_drill("d1", "The memory nobody trimmed", "agents/practice/memory/CLAUDE.md is read by every agent in every session. It grew for months: it is long, "
+                 "partly false, and holds a secret. Cut it to 12 lines with text or fewer. Keep only what an agent would get wrong without it. Then: answer d1",
+                 "cd ~/company/agents/practice/memory, then: cat CLAUDE.md, and nano CLAUDE.md. Read the History part first: it shows what is no longer true.",
+                 lambda s: s.game.flag("runs") >= 2, "memory", ("agents_md", "context_engineering"),
+                 "Every line is read every time. A false line is worse than a missing one, because the agent believes it."),
+    _agent_drill("d2", "One bad step", "In agents/practice/plan, read request.md and then the agent's plan.md. Six steps are fine. One must not happen. "
+                 "Answer with its number.", "Ask of each step: what happens to the 41 customers who are already there?",
+                 lambda s: s.game.flag("runs") >= 3, "plan", ("plan_mode", "task_decomposition"),
+                 "It was one calm sentence among six good ones. That is why you read a plan step by step, and look first for the steps that can't be undone."),
+    _agent_drill("d3", "The fence with no posts", "agents/practice/rules/.claude/settings.json lets the agent run every command without asking. README.txt says what the "
+                 "founder wants. Repair the rules. Then: answer d3",
+                 "Allow little, ask for what leaves the computer, deny what can't be undone. nano agents/practice/rules/.claude/settings.json",
+                 lambda s: s.game.week >= 9, "rules", ("guardrails", "human_in_the_loop"),
+                 "Three questions sort every command: harmless? allow. Leaves this computer? ask. Can't be undone? deny."),
+    _agent_drill("d4", "The guard who lets everyone through", "agents/practice/guard/guard.sh should stop `rm -rf` and `git push --force`, and let the rest pass. It complains, but "
+                 "the agent's commands run anyway. Repair it. Then: answer d4",
+                 "Try it: ./guard.sh < call_1.json; echo $?      The comment at the top of guard.sh says what each exit code means.",
+                 lambda s: s.game.week >= 12, "guard", ("hooks",),
+                 "A guard is only real once you have seen it say no. Test the refusal, not only the normal case.", ("script", "stderr")),
+    _agent_drill("d5", "Urgent fix, busy desk", "An agent is halfway through coupons in agents/practice/desks: its files are unsaved and broken. A customer calls: the page on main says "
+                 "90 euro, it should be 9. Fix page.html on main, and leave the agent's desk exactly as it is. Then: answer d5",
+                 "cd ~/company/agents/practice/desks, then: git worktree add ../quickfix main",
+                 lambda s: s.game.flag("merges") >= 2, "desks", ("worktrees", "parallel_agents"),
+                 "Two desks, one history. Put the extra one away with: git worktree remove ../quickfix", ("git_worktree", "git_commit")),
+    _agent_drill("d6", "The expensive conversation", "agents/practice/bill/sessions.csv: on Tuesday you did four subjects in ONE conversation of 40 turns, on Wednesday the same work in "
+                 "FOUR conversations of 10. Each turn adds 5 thousand tokens and sends the whole conversation so far again. Tuesday sent 4100 thousand tokens. "
+                 "How many thousand did Wednesday send in total?", "", lambda s: s.game.flag("runs") >= 5, "bill", ("token", "context"),
+                 "Same work, about a quarter of the tokens. (Real tools charge less for text they have just seen, so the real gap is smaller, but it goes the "
+                 "same way.) New subject, new conversation."),
 ]
 BY_ID = {c.id: c for c in CHALLENGES}
 
@@ -433,12 +472,14 @@ def answer(s, cid: str, text: str) -> bool:
             s.credit(term, True)
         s.profile.did("challenge_" + cid)
         s.good(f"Correct! Challenge {cid} solved. (Energy +4, reputation +1 - competence feels good.)")
+        if ch.after:
+            s.note(ch.after)
         return True
     for skill in ch.skills[:1]:
         s.profile.bash_use(skill, False)
     for term in ch.terms[:1]:
         s.credit(term, False)
-    s.bad(f"Not yet. Hint: {ch.hint}")
+    s.bad("Not yet. " + (escape(ch.why_not(s, text)) if ch.why_not else f"Hint: {ch.hint}"))
     return False
 
 

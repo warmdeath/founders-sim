@@ -150,7 +150,10 @@ class Repo:
     def __init__(self, fs: VFS, root: str, now=lambda: 0):
         self.fs = fs
         self.root = root
-        self.git = root + "/.git"
+        self.git = self.common = root + "/.git"
+        if fs.is_file(self.git):    # a second desk (git worktree): .git is a file that says where its private part is
+            self.git = fs.lookup(self.git).content.partition("gitdir: ")[2].strip()  # type: ignore[union-attr]
+            self.common = self.git.rpartition("/worktrees/")[0]
         self.now = now              # () -> unix time for new commits
 
     # -------------------------------------------------------- finding/creating
@@ -159,8 +162,11 @@ class Repo:
         """Walk up from `cwd` until a folder contains .git - exactly what git does."""
         path = cwd.rstrip("/")
         while True:
-            if fs.is_file(path + "/.git/HEAD"):
-                return cls(fs, path or "", now)
+            if fs.is_file(path + "/.git/HEAD") or fs.is_file(path + "/.git"):
+                repo = cls(fs, path or "", now)
+                if repo._get("HEAD") is None:
+                    raise GitError(f"fatal: not a git repository: {repo.git}")
+                return repo
             if not path:
                 raise GitError("fatal: not a git repository (or any of the parent directories): .git")
             path = path.rpartition("/")[0]
@@ -175,18 +181,23 @@ class Repo:
         return repo
 
     # ------------------------------------------------------ files inside .git
+    def _path(self, name: str) -> str:
+        """All worktrees share objects, branches and settings; HEAD and the index are private to each."""
+        shared = name.startswith(("objects/", "refs/", "logs/refs/")) or name == "config"
+        return f"{self.common if shared else self.git}/{name}"
+
     def _get(self, name: str) -> str | None:
-        path = f"{self.git}/{name}"
+        path = self._path(name)
         return self.fs.lookup(path).content if self.fs.is_file(path) else None  # type: ignore[union-attr]
 
     def _put(self, name: str, text: str) -> None:
-        path = f"{self.git}/{name}"
+        path = self._path(name)
         self.fs.mkdir(path.rpartition("/")[0], parents=True)
         self.fs.write(path, text, force=True)
 
     def _drop(self, name: str) -> None:
         if self._get(name) is not None:
-            self.fs.remove(f"{self.git}/{name}")
+            self.fs.remove(self._path(name))
 
     # ---------------------------------------------------------------- objects
     def _store(self, kind: str, body: bytes, text: str) -> str:
@@ -289,10 +300,44 @@ class Repo:
         return text.strip() if text else None
 
     def _names(self, folder: str) -> list[str]:
-        base = f"{self.git}/{folder}"
+        base = f"{self.common}/{folder}"
         if not self.fs.is_dir(base):
             return []
         return sorted(n.path()[len(base) + 1:] for n in self.fs.walk(base) if isinstance(n, File))
+
+    def desks(self) -> list["Repo"]:
+        """Every working folder of this repository: the main one first, then the `git worktree`s."""
+        found, base = [Repo(self.fs, self.common.rpartition("/")[0], self.now)], f"{self.common}/worktrees"
+        for node in self.fs.listdir(base) if self.fs.is_dir(base) else []:
+            where = f"{base}/{node.name}/gitdir"
+            if self.fs.is_file(where):
+                root = self.fs.lookup(where).content.strip().removesuffix("/.git")  # type: ignore[union-attr]
+                desk = Repo(self.fs, root, self.now)
+                desk.git, desk.common = f"{base}/{node.name}", self.common        # also right when its folder was deleted
+                found.append(desk)
+        return [found[0]] + sorted(found[1:], key=lambda d: d.root)
+
+    def desk_of(self, branch: str) -> "Repo | None":
+        """The working folder where this branch is open (a branch can be open in only one)."""
+        return next((d for d in self.desks() if d.head_branch() == branch), None)
+
+    def add_desk(self, root: str, branch: str | None, sha: str) -> "Repo":
+        name, n = root.rpartition("/")[2], 0
+        while self.fs.exists(f"{self.common}/worktrees/{name}{n or ''}"):
+            n += 1
+        private = f"{self.common}/worktrees/{name}{n or ''}"
+        self.fs.mkdir(root, parents=True)
+        self.fs.mkdir(private, parents=True)
+        for file, text in (("gitdir", f"{root}/.git\n"), ("commondir", "../..\n"),
+                           ("HEAD", f"ref: refs/heads/{branch}\n" if branch else sha + "\n")):
+            self.fs.write(f"{private}/{file}", text)
+        self.fs.write(f"{root}/.git", f"gitdir: {private}\n")
+        desk = Repo(self.fs, root, self.now)
+        desk._log("HEAD", None, sha, "")
+        desk._log("HEAD", sha, sha, "reset: moving to HEAD")        # real git fills the new folder with a reset
+        desk.update_worktree({}, desk.snapshot(sha))
+        desk.write_index(desk.snapshot(sha))
+        return desk
 
     def branches(self) -> list[str]:
         return self._names("refs/heads")
@@ -380,7 +425,7 @@ class Repo:
             if text:
                 return text.strip()
         if re.fullmatch(r"[0-9a-f]{4,40}", name):
-            folder = f"{self.git}/objects/{name[:2]}"
+            folder = f"{self.common}/objects/{name[:2]}"
             if self.fs.is_dir(folder):
                 hits = [name[:2] + n.name for n in self.fs.listdir(folder) if (name[:2] + n.name).startswith(name)]
                 if len(hits) == 1:
@@ -475,7 +520,7 @@ class Repo:
                 if isinstance(node, Dir):
                     if node.name != ".git" and ".git" not in node.children:
                         visit(node, path + "/")
-                elif path in tracked or not self.ignored(path):
+                elif path != ".git" and (path in tracked or not self.ignored(path)):
                     out[path] = ("100755" if node.mode & 0o111 else "100644", node.content)  # type: ignore[union-attr]
         visit(self.fs.lookup(self.root or "/"), "")  # type: ignore[arg-type]
         return out

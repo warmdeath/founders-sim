@@ -37,6 +37,7 @@ class Ctx:
         self.name = name
         self.args = args
         self.stdin = stdin        # None = nothing was piped in
+        self.catch_err = False    # True = errors go to a file or a pipe, not to the screen
         self.piped = piped        # True = our stdout goes to a pipe/file
         self.out_parts: list[str] = []
         self.err_parts: list[str] = []
@@ -110,6 +111,10 @@ class Shell:
         self.last_status = 0
         self.positional: list[str] = []
         self.exit_requested = False
+        self.scripts = 0                    # how many scripts are running inside each other
+        self.leaving: int | None = None     # `exit 2` inside a script: the code it ends with
+        self.script_in: str | None = None   # what was piped into the running script
+        self.err_sink: list | None = None   # collects the errors of a script run with 2> or 2>&1
         self.depth = 0
         # hook: called as on_use(feature_name, success) so the game can
         # track which bash skills the player practised
@@ -149,7 +154,8 @@ class Shell:
         return VAR_RE.sub(lambda m: self._var(m.group(1)), text)
 
     def _substitute(self, command: str) -> str:
-        out, _ = self.run_tree(parse(command), None, capture=True)
+        out, _ = self.run_tree(parse(command), self.script_in, capture=True)      # $(cat) reads what the script was given
+        self.leaving = None                 # `exit` inside $(...) ends only the $(...)
         return out.rstrip("\n")
 
     def expand_word(self, word: Word, split: bool = True) -> list[str]:
@@ -276,13 +282,21 @@ class Shell:
         for item in node.items:
             text, code = self._run_and_or(item, stdin, capture)
             out.append(text)
-            if self.exit_requested:
+            if self.exit_requested or self.leaving is not None:
                 break
         return "".join(out), code
+
+    def _stderr(self, text: str) -> None:
+        if self.err_sink is None:
+            self.io.write(text)
+        else:
+            self.err_sink.append(text)
 
     def _run_and_or(self, node: AndOr, stdin, capture) -> tuple[str, int]:
         out, code = self._run_pipeline(node.first, stdin, capture)
         for op, pipeline in node.rest:
+            if self.leaving is not None:
+                break
             if (op == "&&") == (code == 0):
                 more, code = self._run_pipeline(pipeline, stdin, capture)
                 out += more
@@ -301,6 +315,10 @@ class Shell:
                 data, code = self._run_for(cmd, data, piped)
             else:
                 data, code = self._run_if(cmd, data, piped)
+            if last > 0 and self.leaving is not None:      # each part of a pipe is its own process: only that one ends
+                code, self.leaving = self.leaving, None
+        if node.negate and self.leaving is None:
+            code = 0 if code else 1
         self.last_status = code
         return (data or "") if capture else "", code
 
@@ -313,11 +331,15 @@ class Shell:
             self.env[node.var] = value
             text, code = self.run_tree(node.body, stdin, capture)
             out.append(text)
+            if self.leaving is not None:
+                break
         self.on_use("script", True)
         return "".join(out), code
 
     def _run_if(self, node: If, stdin, capture) -> tuple[str, int]:
         cond_out, code = self.run_tree(node.cond, stdin, capture)
+        if self.leaving is not None:
+            return cond_out, code
         if code == 0:
             out, code = self.run_tree(node.then, stdin, capture)
         elif node.otherwise is not None:
@@ -344,7 +366,7 @@ class Shell:
             assigns = [(name, "".join(self.expand_word(value, split=False)))
                        for name, value in cmd.assigns]
         except ShellSyntaxError as exc:
-            self.io.write(f"bash: {exc}\n")
+            self._stderr(f"bash: {exc}\n")
             return "", 2
         if not argv:
             for name, value in assigns:        # plain `X=1`
@@ -357,21 +379,24 @@ class Shell:
         # 2. redirections
         out_file = err_file = None
         out_append = err_append = False
-        merge_err = False
+        merge_err = to_err = False
         for op, target in cmd.redirs:
             if op == "2>&1":
                 merge_err = True
                 continue
+            if op == ">&2":
+                to_err = True
+                continue
             names = self.expand_word(target)
             if len(names) != 1:
-                self.io.write(f"bash: {target.literal()}: ambiguous redirect\n")
+                self._stderr(f"bash: {target.literal()}: ambiguous redirect\n")
                 return "", 1
             name = names[0]
             if op == "<":
                 try:
                     stdin = self.fs.read(name, self.cwd)
                 except VFSError as exc:
-                    self.io.write(f"bash: {name}: {exc.reason}\n")
+                    self._stderr(f"bash: {name}: {exc.reason}\n")
                     return "", 1
             elif op in (">", ">>", "&>"):
                 out_file, out_append = name, op == ">>"
@@ -383,7 +408,7 @@ class Shell:
                 try:
                     self.fs.write(name, "", self.cwd, append=True if append else False)
                 except VFSError as exc:
-                    self.io.write(f"bash: {name}: {exc.reason}\n")
+                    self._stderr(f"bash: {name}: {exc.reason}\n")
                     return "", 1
 
         # 3. run
@@ -391,7 +416,8 @@ class Shell:
         if assigns:                  # `VAR=x command` -> only for that command
             saved_env = dict(self.env)
             self.env.update(assigns)
-        ctx = Ctx(self, argv[0], argv[1:], stdin, piped or out_file is not None)
+        ctx = Ctx(self, argv[0], argv[1:], stdin, piped or to_err or out_file is not None)
+        ctx.catch_err = merge_err or err_file is not None
         code = self._dispatch(ctx)
         if saved_env is not None:
             for name, _ in assigns:
@@ -404,11 +430,13 @@ class Shell:
         out, err = "".join(ctx.out_parts), "".join(ctx.err_parts)
         if merge_err:
             out, err = out + err, ""
+        elif to_err:
+            out, err = "", err + out
         if err:
             if err_file is not None:
                 self.fs.write(err_file, err, self.cwd, append=True)
             else:
-                self.io.write(err)
+                self._stderr(err)
         if out_file is not None:
             self.fs.write(out_file, out, self.cwd, append=True)
             self.on_use("redirect_append" if out_append else "redirect", code == 0)
@@ -472,8 +500,11 @@ class Shell:
 
     def run_script(self, text: str, argv: list[str], ctx: Ctx) -> int:
         """Run a script file's text: same parser, with $1 $2 ... set."""
-        saved = self.positional
-        self.positional = argv
+        saved, sink, piped_in = self.positional, self.err_sink, self.script_in
+        self.positional, self.script_in = argv, ctx.stdin
+        self.scripts += 1
+        if ctx.catch_err:
+            self.err_sink = ctx.err_parts
         try:
             tree = parse(text)
             out, code = self.run_tree(tree, ctx.stdin, capture=ctx.piped)
@@ -483,5 +514,8 @@ class Shell:
             ctx.err(f"{argv[0]}: {exc}")
             code = 2
         finally:
-            self.positional = saved
+            self.positional, self.err_sink, self.script_in = saved, sink, piped_in
+            self.scripts -= 1
+            if self.leaving is not None:
+                code, self.leaving = self.leaving, None
         return code

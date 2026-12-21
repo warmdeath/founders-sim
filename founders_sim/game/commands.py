@@ -200,7 +200,7 @@ def course_overview(ctx: Ctx, s: Session) -> int:
     ctx.line("Half in this simulator, half on your own computer, building one small real product.\n")
     for st in roadmap.STAGES:
         p = roadmap.progress(s.profile, st)
-        parts = [f"{p[k]}/{p[k + '_total']} {k}" for k in ("lessons", "drills", "missions") if p[k + "_total"]]
+        parts = [f"{p[k]}/{p[k + '_total']} {k}" for k in ("lessons", "ideas", "drills", "missions") if p[k + "_total"]]
         ctx.line(f" {st.n}  {st.title:<22}{', '.join(parts) if parts else 'planned'}" + ("   (missions planned)" if st.state == "sim only" else ""))
     ctx.line("\n'planned' means not built yet. Open a stage:  course 2")
     m = roadmap.next_mission(s.profile)
@@ -228,6 +228,10 @@ def course_stage(ctx: Ctx, s: Session, st) -> int:
     ctx.line(f"\nLESSONS here ({len(st.lessons) - len(todo)}/{len(st.lessons)}): you meet each one by using it")
     for x in (st.lessons if len(st.lessons) <= 15 else todo[:8]):
         ctx.line(f"  {mark(x not in todo)} {LESSONS[x].title:<46}{LESSONS[x].try_it if x in todo else ''}".rstrip())
+    if st.ideas:
+        ctx.line("\nIDEAS here: learned in the game; open one with  nb <word>")
+        for x in st.ideas:
+            ctx.line(f"  {mark(p.term_status(x) in ('practiced', 'mastered'))} {TERMS[x].name:<52}nb {x}")
     if st.drills:
         ctx.line("\nDRILLS here: small disasters, safe to fail")
         for d in st.drills:
@@ -250,6 +254,8 @@ def course_mission(ctx: Ctx, s: Session, m) -> int:
     ctx.line()
     for i, step in enumerate(m.steps, 1):
         ctx.line(step_text(f"  {i}. ", step))
+    for path, content in m.files:                     # not indented: it must be right when copied
+        ctx.line(f"\n----- {path} (copy what is between the lines) -----\n{content}----- end of {path} -----")
     ctx.line()
     _para(ctx, "Proof", m.ask)
     ctx.line(f"          Then type here:  course done {m.id}")
@@ -284,8 +290,9 @@ def course_done(ctx: Ctx, s: Session, mid: str, pasted: str) -> int:
 def course_drill(ctx: Ctx, s: Session, cid: str) -> int:
     ch = missions.BY_ID.get(cid)
     if ch is None or ch.setup is None:
-        return ctx.fail(f"{cid or '(nothing)'}: no such drill. Try: g1, g2, g3, g4")
+        return ctx.fail(f"{cid or '(nothing)'}: no such drill. Try: " + ", ".join(d for st in roadmap.STAGES for d in st.drills))
     missions.open_challenge(s, ch)
+    s.learn(*ch.terms)                                # the ideas you need for it, if you have not met them
     ctx.line(f"Drill {cid}: {ch.title}\n")
     ctx.line(textwrap.fill(ch.text, 78, break_on_hyphens=False, break_long_words=False))
     if "Then: answer" not in ch.text:
@@ -1112,7 +1119,7 @@ GAME_MAN = {
                "The road from a laptop to a company that runs by itself. Each stage has lessons and drills in this simulator, and "
                "missions in your REAL terminal that build one small real product. `course 2.1` shows a mission; when it is done, "
                "`course done 2.1` asks you to paste one line as proof. The game cannot see your computer and does not keep what you "
-               "paste. Never paste passwords or keys. `course drill g1` sets up a small disaster to practise on."),
+               "paste. Never paste passwords or keys. `course drill g1` (git) or `course drill d1` (directing agents) sets up a small disaster to practise on."),
     "glossary": ("glossary - curriculum map", "glossary [terminal|agents|startup]   (alias: gl)",
                  "Your progress in each of the three subjects, then every term by stage, coloured by mastery across all your "
                  "runs. Name a subject to see only that one."),

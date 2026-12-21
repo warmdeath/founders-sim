@@ -162,8 +162,9 @@ def course(s) -> dict:
          "lessons": [{"id": x, "title": LESSONS[x].title, "try": LESSONS[x].try_it, "status": p.bash_status(x)} for x in st.lessons],
          "drills": [{"id": d, "title": BY_ID[d].title, "done": bool(p.mechanics.get("challenge_" + d)),
                      "open": s.game.challenges.get(d) == "open"} for d in st.drills],
-         "missions": [{"id": m.id, "title": m.title, "why": m.why, "steps": m.steps, "ask": m.ask, "done": m.id in p.course}
+         "missions": [{"id": m.id, "title": m.title, "why": m.why, "steps": m.steps, "files": [{"path": f, "content": c} for f, c in m.files], "ask": m.ask, "done": m.id in p.course}
                       for m in st.missions],
+         "ideas": [{"id": x, "title": TERMS[x].name, "done": p.term_status(x) in ("practiced", "mastered")} for x in st.ideas],
          "sources": [{"title": SOURCES[x].title, "url": SOURCES[x].url} for x in st.sources]} for st in roadmap.STAGES]}
 
 

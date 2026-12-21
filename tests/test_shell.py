@@ -1,4 +1,9 @@
 """The simulated shell must behave like real bash where implemented."""
+import shutil
+import subprocess
+
+import pytest
+
 from tests.helpers import make_session, run
 
 
@@ -167,3 +172,39 @@ def test_syntax_skills_unlock_lessons():
     run(s, "echo customers/notes/*", "echo 'a b'", "cat nope 2> /dev/null", "true && echo ok")
     for lesson in ("sh_glob", "sh_quoting", "sh_stderr", "sh_exit_status"):
         assert lesson in s.game.notebook
+
+
+# ------------------------------------------------- scripts as guards (hooks)
+GUARD = """#!/bin/bash
+# reads what the agent wants to do; exit 2 = no
+input=$(cat)
+if echo "$input" | grep -qE 'rm -rf|push --force'; then
+  echo "Blocked: ask the founder" >&2
+  exit 2
+fi
+for word in one two; do
+  if [ "$1" = "$word" ]; then echo "found $word"; exit 7; fi
+done
+echo clean 1>&2 && echo fine
+exit 0
+echo never
+"""
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="no bash")
+@pytest.mark.parametrize("line", [
+    'echo "rm -rf ." | ./guard.sh; echo "code $?"', 'echo ls | ./guard.sh; echo "code $?"', "echo ls | ./guard.sh two; echo $?",
+    "echo ls | ./guard.sh 2>/dev/null; echo $?", 'echo "rm -rf ." | ./guard.sh 2> why.txt; echo $?; cat why.txt',
+    'for c in "rm -rf x" ls; do echo "$c" | ./guard.sh > /dev/null 2>&1; echo -n "$? "; done; echo', 'x=$(echo ls | ./guard.sh 2>/dev/null); echo "[$x]"',
+    "echo ls | bash guard.sh one && echo no || echo yes", "echo hello >&2 | cat", "! echo a | grep -q b && echo none; ! true; echo $?; if ! false; then echo x; fi", "echo ls | ./guard.sh 2>&1 | sort"])
+def test_guard_script_behaves_like_real_bash(line, tmp_path):
+    s = make_session()
+    s.fs.write("/home/founder/guard.sh", GUARD, mode=0o755)
+    s.shell.cwd = "/home/founder"
+    (tmp_path / "guard.sh").write_text(GUARD)
+    (tmp_path / "guard.sh").chmod(0o755)
+    real = subprocess.run(["bash", "-c", line], cwd=tmp_path, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True).stdout
+    before = len(s.io.buffer.getvalue())
+    s.shell.run_line(line)
+    assert s.io.buffer.getvalue()[before:] == real
+    assert not s.shell.exit_requested

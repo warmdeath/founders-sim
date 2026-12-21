@@ -74,14 +74,18 @@ RESEARCH: dict[str, tuple[str, list[str]]] = {
     "agents_md": (
         "AGENTS.md became an open standard: in December 2025 OpenAI donated it (and Anthropic donated MCP) to the "
         "Linux Foundation's new Agentic AI Foundation; it is read by Codex, Cursor, Copilot, Gemini CLI and others. "
-        "Claude Code reads CLAUDE.md. Keep it short and specific: commands, conventions, gotchas - not an essay.",
-        ["aaif", "claude_code_features"]),
+        "Claude Code reads CLAUDE.md. Keep it short and specific: commands, conventions, gotchas - not an essay. Its docs "
+        "aim for under 200 lines: a longer file costs more context and is followed less well.",
+        ["aaif", "claude_code_features", "cc_memory"]),
     "skills": ("", ["claude_code_features"]),
     "subagents": (
         "In Claude Code and its Agent SDK, a subagent runs in its own fresh context window and hands back only its "
         "result - ideal for research or review that would otherwise flood the main context.",
         ["claude_code_features", "anthropic_context"]),
-    "hooks": ("", ["claude_code_features"]),
+    "hooks": (
+        "In Claude Code a hook that runs before a command (PreToolUse) stops it by ending with exit code 2; what it prints on "
+        "stderr is told to the agent. Exit code 1 only counts as an error of the hook: the command still runs.",
+        ["cc_hooks", "claude_code_features"]),
     "mcp": (
         "Created by Anthropic in 2024 and donated in December 2025 to the Agentic AI Foundation (Linux Foundation), "
         "co-founded with OpenAI and Block and backed by Google, Microsoft and AWS - it is now the common way agent "
@@ -94,14 +98,20 @@ RESEARCH: dict[str, tuple[str, list[str]]] = {
         "files. Practitioners report that the limit then becomes review: each agent's branch still needs a human "
         "to read, test and merge it.",
         ["worktrees"]),
-    "worktrees": ("", ["worktrees"]),
+    "worktrees": (
+        "`claude -w <name>` starts a session in its own worktree. By default it starts from the copy on the server (origin), so "
+        "commits you did not push are missing, and ignored files such as .env are not copied.",
+        ["cc_worktrees", "worktrees"]),
     "prompt_injection": (
         "Prompt injection is #1 in OWASP's Top 10 for LLM applications (2025 and 2026 editions); in the 2026 list "
         "'excessive agency' (an AI allowed to do more than it should) rose to #3; OWASP also publishes a separate Top 10 for agentic applications "
         "(goal hijacking, tool misuse...). The defence is architectural: least privilege, human approval for "
         "irreversible actions, and treating everything the model reads as untrusted.",
         ["owasp_llm_2026", "owasp_agentic"]),
-    "guardrails": ("", ["owasp_agentic", "claude_code_features"]),
+    "guardrails": (
+        "In Claude Code, permission rules live in .claude/settings.json. Deny rules are checked first, then ask, then allow; the first "
+        "list with a match decides.",
+        ["cc_permissions", "owasp_agentic", "claude_code_features"]),
     "ai_code_security": ("", ["veracode_2025", "owasp_llm_2026"]),
     "hallucination": (
         "Common agent hallucinations: invented function names or library options, fake file paths, claims that tests "

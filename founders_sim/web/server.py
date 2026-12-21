@@ -170,7 +170,7 @@ def notebook_text(s, key: str) -> str:
         return lesson_text(LESSONS[key])
     if key in TERMS:
         if key not in s.game.notebook:
-            return f"{TERMS[key].name}\n\nYou haven't met this term in the current run yet. It unlocks when the situation arises."
+            return f"{TERMS[key].name}\n\nYou haven't met this term in the current run yet. It unlocks when the situation arises, or when you start a drill about it in the course."
         return term_text(s, TERMS[key])
     return "No such entry."
 

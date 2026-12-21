@@ -492,12 +492,13 @@ function renderCourse(s) {
       <span class="n">${x.n}</span><span>${esc(x.title)}${x.state === "ready" ? "" : `<br><span class="small muted">${x.state === "planned" ? "planned" : "simulator only"}</span>`}</span></button>`).join("");
   const mark = (ok) => `<span class="${ok ? "good" : "muted"}">${ok ? "✔" : "○"}</span>`;
   const missions = st.missions.map((m) => `<details class="list-item" ${m.id === c.next ? "open" : ""}><summary>${mark(m.done)} <b>${m.id} · ${esc(m.title)}</b></summary>
-      <p class="small">${esc(m.why)}</p><ol class="coursesteps">${m.steps.map((x) => `<li>${/^[a-z]/.test(x) ? `<code>${esc(x.split(/\s+# /)[0])}</code> <span class="small muted">${esc(x.split(/\s+# /)[1] || "")}</span>` : esc(x)}</li>`).join("")}</ol>
+      <p class="small">${esc(m.why)}</p><ol class="coursesteps">${m.steps.map((x) => `<li>${/^[a-z]/.test(x) ? `<code>${esc(x.split(/\s+# /)[0])}</code> <span class="small muted">${esc(x.split(/\s+# /)[1] || "")}</span>` : esc(x)}</li>`).join("")}</ol>${m.files.map((f) => `<p class="small"><b>${esc(f.path)}</b> <button class="small ghost" data-copy="${esc(f.content)}">Copy</button></p><pre class="plain small">${esc(f.content)}</pre>`).join("")}
       <p class="small"><b>Proof.</b> ${esc(m.ask)}</p>${m.done ? pill("done", "good") : btn("I did it: paste the proof", `course done ${m.id}`, { cls: "small" })}</details>`).join("");
   const drills = st.drills.map((d) => `<div class="list-item"><div class="spread"><span>${mark(d.done)} <b>${d.id} · ${esc(d.title)}</b></span>${btn(d.open ? "Start over" : "Start", `course drill ${d.id}`, { cls: "small" })}</div></div>`).join("");
   const lessons = st.lessons.map((l) => `<div class="spread small courselesson"><span>${mark(["practiced", "mastered"].includes(l.status))} ${esc(l.title)}</span>
       <button class="small ghost" data-try="${esc(l.try)}">Try</button></div>`).join("");
   const src = st.sources.length ? `<details><summary class="small">Sources</summary><ul class="small">${st.sources.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a></li>`).join("")}</ul></details>` : "";
+  const ideas = st.ideas.map((x) => `<button class="chip small" data-nb="${esc(x.id)}">${mark(x.done)} ${esc(x.title)}</button>`).join(" ");
   const soon = '<p class="empty small">Planned, not built yet.</p>';
   return `<div class="card founder-map"><div class="card-head"><h2>The course</h2><span class="small muted">half here, half on your own laptop · terminal: <code>course</code></span></div>
     <div class="mapsteps coursemap">${steps}</div>
@@ -506,7 +507,8 @@ function renderCourse(s) {
     <div class="grid g2"><div class="stack"><div class="card"><div class="card-head"><h2>On your own laptop</h2><span class="small">${p.missions}/${p.missions_total}</span></div>
       ${missions ? `<p class="small muted">Type these in your real terminal. The game cannot see your computer; you paste one line back, and it is not kept.</p>${missions}` : soon}</div></div>
     <div class="stack"><div class="card"><div class="card-head"><h2>Drills in the simulator</h2><span class="small">${p.drills}/${p.drills_total}</span></div>${drills || soon}</div>
-      <div class="card"><div class="card-head"><h2>Lessons in the simulator</h2><span class="small">${p.lessons}/${p.lessons_total}</span></div>${lessons || soon}</div></div></div>`;
+      <div class="card"><div class="card-head"><h2>Lessons in the simulator</h2><span class="small">${p.lessons}/${p.lessons_total}</span></div>${lessons || soon}</div>
+      ${ideas ? `<div class="card"><div class="card-head"><h2>Ideas from the game</h2><span class="small">${p.ideas}/${p.ideas_total}</span></div><div class="row">${ideas}</div></div>` : ""}</div></div>`;
 }
 
 /* The Founder's map: the real-world journey, with "you are here" from the game state */
@@ -703,6 +705,10 @@ document.addEventListener("click", async (e) => {
   }
   if (d.nb) return openNotebook(d.nb);
   if (d.learn) { ui.learnSub = d.learn; ui.lab = null; closeLab(); return renderLearn(ui.state); }
+  if (d.copy !== undefined) {
+    try { await navigator.clipboard.writeText(d.copy); t.textContent = "Copied"; } catch { t.textContent = "Select it and press Ctrl+C"; }
+    return;
+  }
   if (d.lab !== undefined) return openLab(d.lab);
   if (d.stage !== undefined) { ui.stage = Number(d.stage); return renderLearn(ui.state); }
   if (d.map !== undefined) { ui.mapOpen = Number(d.map); return renderLearn(ui.state); }

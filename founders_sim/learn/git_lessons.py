@@ -98,16 +98,25 @@ GIT_LESSONS = [
       ("git rm --cached .env", "stop tracking a file but keep it")],
      "If a key was ever pushed: revoke it first and make a new one. Rewriting history comes second, because copies may already exist.",
      "git check-ignore -v .env"),
+    ("git_worktree", "git worktree - a second desk, the same shelf",
+     "One folder can show only one branch at a time. A worktree is a second folder of the same repository, opened on another branch. Both have "
+     "their own files (the desk) and staging area (the box), and share the commits (the shelf). In the new folder .git is not a folder but one line of "
+     "text that says where the shelf is. A branch can be open on only one desk.",
+     [("git worktree add ../fix -b fix", "a new folder next to this one, on a new branch"), ("git worktree list", "every desk, and the branch on it"),
+      ("cat ../fix/.git", "just a signpost to the real .git"), ("git worktree remove ../fix", "put the desk away; its commits stay")],
+     "This is how several agents work at once without overwriting each other. What is not committed on one desk is invisible from the others, "
+     "and ignored files such as .env are not copied to a new desk.",
+     f"{CD} && git worktree list"),
 ]
 
 MAN = ("git - the stupid content tracker", "git <command> [<args>]",
        "Records snapshots of a folder (commits) in the hidden folder .git, so you can compare, go back, and work on branches.\n"
        "       The simulator computes the same object ids and prints the same messages as real git. Left out: anything that\n"
-       "       needs a network (push, pull, clone), rebase, worktree, partial staging (add -p). Objects are stored as readable\n"
+       "       needs a network (push, pull, clone), rebase, partial staging (add -p). Objects are stored as readable\n"
        "       text; the real ones are compressed, and during a conflict real `git diff` shows both sides at once (with ++).",
        [("init, config", "start a repository; set your name and email"), ("status, diff, log, show", "look, change nothing"),
         ("add, commit, rm", "stage and save"), ("restore, reset, revert, stash, reflog", "undo and recover"),
-        ("branch, switch, checkout, merge, tag", "work in parallel"),
+        ("branch, switch, checkout, merge, tag, worktree", "work in parallel"),
         ("cat-file, hash-object, ls-tree, ls-files, rev-parse, check-ignore", "look under the hood")],
        [("git log --oneline --graph --all", "the picture of all branches"), ("git diff main...agent/run_001", "what an agent really changed"),
         ("course 2", "the course stage that teaches git, with missions for your own laptop")])

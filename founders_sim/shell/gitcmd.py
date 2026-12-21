@@ -39,7 +39,7 @@ def clock(ctx, repo_holder: list):
         day = game_date(max(1, ctx.fs.clock))
         base = int(datetime.datetime(day.year, day.month, day.day, 9, tzinfo=datetime.timezone.utc).timestamp())
         repo = repo_holder[0] if repo_holder else None
-        path = f"{repo.git}/objects" if repo else ""
+        path = f"{repo.common}/objects" if repo else ""
         return base + (20 * sum(not n.is_dir for n in ctx.fs.walk(path)) if repo and ctx.fs.is_dir(path) else 0)
     return now
 
@@ -329,7 +329,8 @@ def git_status(ctx, args):
             ctx.line(f"?? {shown(p)}")
         return 0
     first = repo.head() is None
-    ctx.line(f"On branch {branch}" if branch else f"HEAD detached at {short(repo.head())}")
+    moved = any(why.startswith("checkout: ") for _, why in repo.reflog())      # a new worktree never 'moved' anywhere
+    ctx.line(f"On branch {branch}" if branch else f"HEAD detached at {short(repo.head())}" if moved else "Not currently on any branch.")
     if first:
         ctx.line("\nNo commits yet")
     merging = repo._get("MERGE_HEAD") is not None
@@ -527,10 +528,10 @@ def decoration(repo: Repo, sha: str) -> str:
     names = []
     if repo.head() == sha:
         names.append(f"HEAD -> {here}" if here else "HEAD")
-    names += [f"tag: {t}" for t in repo.tags() if (repo._get(f"refs/tags/{t}") or "").strip() == sha]
-    names += [b for b in repo.branches() if b != here and repo.branch(b) == sha]
+    names += [f"tag: {t}" for t in reversed(repo.tags()) if (repo._get(f"refs/tags/{t}") or "").strip() == sha]
     if (repo._get("refs/stash") or "").strip() == sha:
         names.append("refs/stash")
+    names += [b for b in reversed(repo.branches()) if b != here and repo.branch(b) == sha]       # real git's order: z to a
     return f" ({', '.join(names)})" if names else ""
 
 
@@ -784,8 +785,8 @@ def git_branch(ctx, args):
             sha = repo.branch(name)
             if sha is None:
                 raise GitError(f"error: branch '{name}' not found", 1)
-            if name == here:
-                raise GitError(f"error: cannot delete branch '{name}' used by worktree at '{repo.root}'", 1)
+            if repo.desk_of(name):
+                raise GitError(f"error: cannot delete branch '{name}' used by worktree at '{repo.desk_of(name).root}'", 1)
             if not force and sha not in repo.ancestors(repo.head()):
                 raise GitError(f"error: The branch '{name}' is not fully merged.\n"
                                f"If you are sure you want to delete it, run 'git branch -D {name}'.", 1)
@@ -804,9 +805,9 @@ def git_branch(ctx, args):
         start = words[1] if len(words) > 1 else "HEAD"
         repo.set_branch(name, repo.commit_id(start), f"branch: Created from {start}")
         return 0
-    rows = [("* ", f"(HEAD detached at {short(repo.head())})", repo.head())] if here is None else []
+    rows = [("* ", f"(HEAD detached at {short(repo.head())})" if any(why.startswith("checkout: ") for _, why in repo.reflog()) else "(no branch)", repo.head())] if here is None else []
     names = [b for b in repo.branches() if "--merged" not in options or repo.branch(b) in repo.ancestors(repo.head())]
-    rows += [("* " if b == here else "  ", b, repo.branch(b)) for b in names]
+    rows += [("* " if b == here else "+ " if repo.desk_of(b) else "  ", b, repo.branch(b)) for b in names]
     width = max([len(r[1]) for r in rows] or [0])
     for mark, name, sha in rows:
         ctx.line(f"{mark}{name:<{width}} {short(sha)} {repo.commit(sha)['subject']}" if "-v" in options else mark + name)
@@ -876,6 +877,7 @@ def switch_to(ctx, repo: Repo, name: str, create: bool = False, start: str = "HE
             list_local(ctx, repo, repo.head())
         ctx.err(f"Already on '{name}'")
         return 0
+    free_branch(repo, name)
     left = repo.head() if repo.head_branch() is None else None
     travel(repo, repo.branch(name))
     list_local(ctx, repo, repo.branch(name))
@@ -884,6 +886,90 @@ def switch_to(ctx, repo: Repo, name: str, create: bool = False, start: str = "HE
         ctx.err(f"Previous HEAD position was {short(left)} {repo.commit(left)['subject']}")
     ctx.err(f"Switched to branch '{name}'")
     return 0
+
+
+def free_branch(repo: Repo, name: str) -> None:
+    if repo.desk_of(name):
+        raise GitError(f"fatal: '{name}' is already used by worktree at '{repo.desk_of(name).root}'")
+
+
+@command("worktree")
+def git_worktree(ctx, args):
+    """A second working folder on another branch, sharing one history: how parallel agents stay out of each other's way."""
+    action = args[0] if args else ""
+    options, words, _ = split(args[1:], ("-b",))
+    repo = open_repo(ctx)
+    if action == "add" and 1 <= len(words) <= 2:
+        allow("worktree add", options, "-b", "--detach", "-d")
+        root = posixpath.normpath(posixpath.join(ctx.sh.cwd, words[0]))
+        new, start = options.get("-b"), words[1] if len(words) > 1 else "HEAD"
+        detach = "--detach" in options or "-d" in options
+        try:
+            sha = repo.commit_id(start)
+        except GitError:
+            raise GitError(f"fatal: invalid reference: {start}") from None
+        name = new
+        if not new and not detach:
+            name = posixpath.basename(root) if len(words) == 1 else start
+            if len(words) == 1 and repo.branch(name) is None:
+                new = name
+            elif repo.branch(name) is None:
+                name, detach = None, True
+        if new:
+            ctx.err(f"Preparing worktree (new branch '{new}')")
+            if not valid_name(new):
+                raise GitError(f"fatal: '{new}' is not a valid branch name", 255)
+            if repo.branch(new):
+                raise GitError(f"fatal: a branch named '{new}' already exists", 255)
+            repo._put(f"refs/heads/{new}", sha + "\n")
+            repo._log(f"refs/heads/{new}", None, sha, f"branch: Created from {start}")
+        elif detach:
+            name = None
+            ctx.err(f"Preparing worktree (detached HEAD {short(sha)})")
+        else:
+            sha = repo.branch(name)
+            ctx.err(f"Preparing worktree (checking out '{name}')")
+        if ctx.fs.is_file(root) or (ctx.fs.is_dir(root) and ctx.fs.listdir(root)):
+            raise GitError(f"fatal: '{words[0]}' already exists")
+        if name and not new:
+            free_branch(repo, name)
+        repo.add_desk(root, name, sha)
+        ctx.line(f"HEAD is now at {short(sha)} {repo.commit(sha)['subject']}")
+        return 0
+    if action == "list" and not words:
+        allow("worktree list", options)
+        desks = repo.desks()
+        width = max(len(d.root) for d in desks)
+        for d in desks:
+            where = f"[{d.head_branch()}]" if d.head_branch() else "(detached HEAD)"
+            gone = "" if d is desks[0] or ctx.fs.exists(d.root + "/.git") else " prunable"
+            ctx.line(f"{d.root:<{width}}  {short(d.head() or ZERO)} {where}{gone}")
+        return 0
+    if action == "remove" and len(words) == 1:
+        allow("worktree remove", options, "--force", "-f")
+        root = posixpath.normpath(posixpath.join(ctx.sh.cwd, words[0]))
+        desks = repo.desks()
+        desk = next((d for d in desks if d.root == root or d.root.endswith("/" + words[0])), None)
+        if desk is None:
+            raise GitError(f"fatal: '{words[0]}' is not a working tree")
+        if desk is desks[0]:
+            raise GitError(f"fatal: '{words[0]}' is a main working tree")
+        if ctx.fs.exists(desk.root + "/.git"):
+            if not options and (desk.work_snapshot() != desk.index() or desk.index() != desk.snapshot(desk.head())):
+                raise GitError(f"fatal: '{words[0]}' contains modified or untracked files, use --force to delete it")
+            ctx.fs.remove(desk.root)
+        ctx.fs.remove(desk.git)
+        if (ctx.sh.cwd + "/").startswith(desk.root + "/"):
+            ctx.sh.cwd = desks[0].root                # real bash would leave you in a folder that no longer exists
+        return 0
+    if action == "prune" and not words:
+        for d in repo.desks()[1:]:
+            if not ctx.fs.exists(d.root + "/.git"):
+                ctx.fs.remove(d.git)
+        return 0
+    ctx.err("usage: git worktree add [-b <new-branch>] <path> [<commit-ish>]\n   or: git worktree list\n"
+            "   or: git worktree remove [-f] <worktree>\n   or: git worktree prune")
+    return 129
 
 
 @command("switch")
@@ -1302,7 +1388,7 @@ def git_check_ignore(ctx, args):
 
 # ------------------------------------------------------------- entry point
 # git subcommand -> the lesson it practises (see learn/git_lessons.py)
-LESSON_OF = {"init": "git_status", "status": "git_status", "add": "git_add", "commit": "git_commit", "log": "git_log", "show": "git_log",
+LESSON_OF = {"worktree": "git_worktree", "init": "git_status", "status": "git_status", "add": "git_add", "commit": "git_commit", "log": "git_log", "show": "git_log",
              "diff": "git_diff", "restore": "git_undo", "revert": "git_undo", "reset": "git_undo", "stash": "git_undo",
              "branch": "git_branch", "switch": "git_branch", "checkout": "git_branch", "merge": "git_merge",
              "reflog": "git_reflog", "cat-file": "git_objects", "hash-object": "git_objects", "ls-tree": "git_objects",
@@ -1324,7 +1410,7 @@ def cmd_git(ctx):
             return 0                                     # no remotes: git prints nothing
         ctx.err({"clone": "fatal: unable to access the repository: Could not resolve host",
                  "remote": "fatal: this simulator has no remotes"}.get(name, "fatal: 'origin' does not appear to be a git repository"))
-        ctx.err("  hint: the sim has no network. You do this one for real: `course 2` (mission 2.6, back up to GitHub).")
+        ctx.err("  hint: the sim has no network. You do this one for real: `course 2.7` (a copy that survives your laptop).")
         return 128
     if name not in COMMANDS:
         import difflib

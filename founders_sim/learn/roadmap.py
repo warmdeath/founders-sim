@@ -14,23 +14,14 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Callable
 
 from ..shell.gitcore import _tree_bytes, blob_id, object_id
+from .agent_missions import AGENT_MISSIONS
 from .bash_lessons import LESSONS
+from .roadmap_types import RealMission, equals, matches
 
 README_TEXT = "# My product\n"
 HELLO = "hello founder\n"
-
-
-@dataclass(frozen=True)
-class RealMission:
-    id: str
-    title: str
-    why: str
-    steps: list[str]                     # what to type in the REAL terminal, or do
-    ask: str                             # what to paste back
-    check: Callable[[str], str]          # pasted text -> "" if right, else what is wrong
 
 
 @dataclass(frozen=True)
@@ -43,6 +34,7 @@ class Stage:
     tools: str                           # what we use for it now
     lessons: list[str] = field(default_factory=list)
     drills: list[str] = field(default_factory=list)
+    ideas: list[str] = field(default_factory=list)       # words from the notebook that belong here
     missions: list[RealMission] = field(default_factory=list)
     sources: list[str] = field(default_factory=list)
     game: str = ""                       # where the simulator already touches it
@@ -68,14 +60,6 @@ def _version(text: str) -> str:
     return ""
 
 
-def _equals(right: str, help_text: str) -> Callable[[str], str]:
-    return lambda text: "" if right in text.lower() else help_text
-
-
-def _matches(pattern: str, help_text: str) -> Callable[[str], str]:
-    return lambda text: "" if re.search(pattern, text) else help_text
-
-
 SAFETY_MISSIONS = [
     RealMission(
         "2.1", "Give git a name, without giving away your email",
@@ -96,7 +80,7 @@ SAFETY_MISSIONS = [
          "git status      # read it: desk, box or shelf?", "git add README.md", 'git commit -m "Start"', "git rev-parse 'HEAD^{tree}'"],
         "Paste the long id the last command printed. (Your commit id is yours alone, but this one is the id of the CONTENT, "
         "so the game knows what it must be.)",
-        _equals(readme_tree(), "Not the id I expect. The commit must hold exactly one file, README.md, with the one line '# My product'. "
+        equals(readme_tree(), "Not the id I expect. The commit must hold exactly one file, README.md, with the one line '# My product'. "
                                "Look with `git ls-tree HEAD` and `cat README.md`.")),
     RealMission(
         "2.3", "Open the box",
@@ -106,7 +90,7 @@ SAFETY_MISSIONS = [
          "git cat-file -p HEAD      # a commit, opened", 'echo "hello founder" | git hash-object --stdin',
          "Type that last line here in the game too, and compare the two ids."],
         "Paste the id of 'hello founder'",
-        _equals(blob_id(HELLO), "Different text gives a different id. Type exactly:  echo \"hello founder\" | git hash-object --stdin")),
+        equals(blob_id(HELLO), "Different text gives a different id. Type exactly:  echo \"hello founder\" | git hash-object --stdin")),
     RealMission(
         "2.4", "Fire drill: lose it, get it back",
         "The day you need this you will be scared. Do it once while nothing is at stake.",
@@ -116,7 +100,7 @@ SAFETY_MISSIONS = [
          "git reset --hard HEAD~1 && ls      # the whole commit: gone?", "git reflog      # no: here it is",
          "git reset --hard 'HEAD@{1}' && ls      # back", "git reflog -1"],
         "Paste the output of the last command",
-        _matches(r"reset: moving to HEAD@\{1\}", "I expect a line ending in 'reset: moving to HEAD@{1}'. Look at `git reflog` to see where you are.")),
+        matches(r"reset: moving to HEAD@\{1\}", "I expect a line ending in 'reset: moving to HEAD@{1}'. Look at `git reflog` to see where you are.")),
     RealMission(
         "2.5", "A first page, on its own branch",
         "This is how you will work with agents every day: they build on a branch, you read the diff, you merge.",
@@ -128,7 +112,7 @@ SAFETY_MISSIONS = [
          "git switch main      # index.html vanishes: it lives on the other branch", "git merge --no-ff --no-edit home-page",
          "git log --oneline --graph      # your first fork and join", "git log --merges --oneline -1"],
         "Paste the output of the last command",
-        _matches(r"Merge branch 'home-page'", "I expect a line with: Merge branch 'home-page'. Did you merge with --no-ff while standing on main?")),
+        matches(r"Merge branch 'home-page'", "I expect a line with: Merge branch 'home-page'. Did you merge with --no-ff while standing on main?")),
     RealMission(
         "2.6", "Lock the secrets out",
         "Keys often leak by accident, through `git add .`. Close that door before you have any keys.",
@@ -136,7 +120,7 @@ SAFETY_MISSIONS = [
          "git status      # .gitignore shows up, .env does not", 'git add . && git commit -m "Ignore secrets and generated files"',
          "git check-ignore -v .env"],
         "Paste the output of the last command",
-        _matches(r"\.gitignore:\d+:\S*\.env\s+\S*\.env", "I expect something like:  .gitignore:1:.env   .env")),
+        matches(r"\.gitignore:\d+:\S*\.env\s+\S*\.env", "I expect something like:  .gitignore:1:.env   .env")),
     RealMission(
         "2.7", "A copy that survives your laptop",
         "Until now everything is on one disk. GitHub holds a second copy, and later it will start your tests and deploys.",
@@ -147,7 +131,7 @@ SAFETY_MISSIONS = [
          "cd ~/my-product", "git remote add origin <the https address GitHub shows>", "git push -u origin main",
          "Reload the page on GitHub: your files, your history.", "git status -sb"],
         "Paste the first line of the last command (it contains nothing private)",
-        _matches(r"## main\.\.\.origin/main(?!.*ahead)",
+        matches(r"## main\.\.\.origin/main(?!.*ahead)",
                  "I expect:  ## main...origin/main      ('ahead' means: there are commits you have not pushed yet)")),
 ]
 
@@ -159,13 +143,18 @@ STAGES = [
     Stage(2, "The safety net", "A climber's rope: you dare the hard move because a fall is cheap.",
           "Save, compare, undo and branch without fear, and know what git does underneath.",
           "Snapshots named by their content. Work on a branch, look, then merge.", "git, GitHub",
-          lessons=[x for x in LESSONS if x.startswith("git_")], drills=["g1", "g2", "g3", "g4"], missions=SAFETY_MISSIONS,
+          lessons=[x for x in LESSONS if x.startswith("git_") and x != "git_worktree"], drills=["g1", "g2", "g3", "g4"], missions=SAFETY_MISSIONS,
           sources=["git_objects_book", "github_email", "github_auth", "github_add_code", "github_secrets"],
           game="every `agent run` commits to a branch in ~/company/product/code"),
     Stage(3, "Directing agents", "A film director: you don't act, you make sure everyone knows the scene.",
           "Get good work from coding agents on purpose, not by luck.",
           "Clear goals, the right context, small steps, limits on what may be touched.",
-          "Claude Code: CLAUDE.md, plan mode, permissions, hooks, worktrees", game="`spec`, `agent run`, `upgrade`"),
+          "Claude Code: CLAUDE.md, plan mode, permissions, hooks, worktrees",
+          lessons=["git_worktree"], drills=["d1", "d2", "d3", "d4", "d5", "d6"], missions=AGENT_MISSIONS,
+          ideas=["context", "context_engineering", "agents_md", "task_decomposition", "plan_mode", "guardrails", "hooks", "parallel_agents",
+                 "worktrees", "token"],
+          sources=["cc_quickstart", "cc_memory", "cc_best", "cc_permissions", "cc_hooks", "cc_worktrees", "cc_costs", "agent_wipe"],
+          game="`spec`, `agent run`, `upgrade`: the same skills, with consequences"),
     Stage(4, "Trusting the work", "A vault with two keys: the one who does the work is not the one who checks it.",
           "Know that work is right without redoing it.", "Evidence over claims: diffs, tests, automatic checks.",
           "a test runner, GitHub Actions, security review", game="`review`, tests.log, `upgrade tests`, `upgrade ci`"),
@@ -194,6 +183,7 @@ MISSIONS = {m.id: m for st in STAGES for m in st.missions}
 def progress(profile, st: Stage) -> dict:
     return {"lessons": sum(profile.bash_status(x) in ("practiced", "mastered") for x in st.lessons), "lessons_total": len(st.lessons),
             "drills": sum(bool(profile.mechanics.get("challenge_" + d)) for d in st.drills), "drills_total": len(st.drills),
+            "ideas": sum(profile.term_status(x) in ("practiced", "mastered") for x in st.ideas), "ideas_total": len(st.ideas),
             "missions": sum(m.id in profile.course for m in st.missions), "missions_total": len(st.missions)}
 
 

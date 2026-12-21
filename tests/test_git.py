@@ -48,9 +48,10 @@ class Twin:
                               env={**self.env, "GIT_AUTHOR_DATE": when, "GIT_COMMITTER_DATE": when})
         buffer = self.s.io.buffer
         before = len(buffer.getvalue())
+        self.s.shell.cwd = self.sim                     # every line starts in the repository, as with bash -c
         code = self.s.shell.run_line(line)
         got = buffer.getvalue()[before:]
-        want = (done.stdout + done.stderr).replace(str(self.real), self.sim)
+        want = (done.stdout + done.stderr).replace(str(self.real.parent), HOME)
 
         def tidy(text):
             return [x.rstrip() for x in text.expandtabs(8).splitlines()]
@@ -106,6 +107,16 @@ SCRIPTS = {
         ("c.txt", "changed\n"), "git commit -am 'change c'", "git merge gone", "git status", "git rm c.txt", "git commit --no-edit", "git status",
         ("dirty.txt", "1\n"), "git add dirty.txt", "git commit -m d", "git switch -c z", ("dirty.txt", "2\n"), "git commit -am d2", "git switch main", ("dirty.txt", "3\n"),
         "git switch z", "git merge z", "git stash", "git stash list", "git merge z", "git stash drop", ("dirty.txt", "9\n"), "git stash", "git status -s", "git stash apply",
+    ],
+    "worktree": [
+        "git init", ("a.txt", LINES), "git add .", "git commit -m base", "git worktree list", "git worktree add ../fix -b hotfix", "git worktree add ../docs",
+        "git worktree list", "git branch", "cd ../fix && git status && git branch && ls", "git switch hotfix", "git branch -d hotfix", "git worktree add ../again hotfix",
+        ("../fix/a.txt", LINES.replace("line 5\n", "five\n")), "git status -s", "cd ../fix && git status -s", "git worktree remove ../fix",
+        "cd ../fix && git commit -am 'fix five' && git log --oneline", "git log --oneline", ("b.txt", "half done\n"), "git merge hotfix", "git status -s",
+        "git worktree remove ../fix", "git branch -d hotfix", "git worktree list", "git worktree add ../docs", "git worktree add ../docs -b late", "git branch", "git worktree add ../docs2 docs", "git worktree remove ../nope",
+        "git worktree add ../old HEAD~1", "git worktree list", "cd ../old && git status", "git worktree remove ../old", "git worktree add ../x -b docs", "git worktree add ../y nope",
+        "rm -r ../docs", "git worktree list", "git worktree prune", "git worktree list", "git branch -D docs", "cat .git/HEAD", "git worktree add ../z", "cat ../z/.git",
+        "cat .git/worktrees/z/HEAD .git/worktrees/z/gitdir .git/worktrees/z/commondir", "cd ../z && git reflog", "git worktree add ../z", "git worktree remove .",
     ],
     "ignore": [
         "git init", (".gitignore", ".env\n*.log\n/build/\nnode_modules/\n"), (".env", "KEY=1\n"), ("x.log", "x\n"), ("build/out", "o\n"), ("src/node_modules/a", "a\n"),
