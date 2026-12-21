@@ -8,7 +8,7 @@
 "use strict";
 
 const ui = {
-  state: null, tab: "company", sub: "overview", feature: null, specText: "", specDirty: false,
+  state: null, tab: "company", sub: "overview", feature: null, specText: "", specFor: "", specDirty: false,
   specCheck: "", runFile: {}, termHistory: [], termIndex: 0, glossary: null, nbKey: null, nbText: "",
   question: null, focus: 0, busy: false, learnSub: "path", lab: null, media: null,
 };
@@ -49,12 +49,13 @@ function commandKind(line) {
 const barHtml = (frac, kind = "") => `<div class="bar ${kind}"><i style="width:${Math.max(0, Math.min(100, frac * 100)).toFixed(0)}%"></i></div>`;
 
 /* ------------------------------------------------------------------ running commands */
-async function runCommand(line, { quiet = false } = {}) {
+async function runCommand(line, { quiet = false, recalled = false } = {}) {
   if (!line.trim() || ui.busy) return;
+  if (!(await keepSpec())) return;                    // the command must see what the editor shows
   ui.busy = true;
   document.body.style.cursor = "progress";
   try {
-    const res = await api("/api/command", { line });
+    const res = await api("/api/command", { line, recalled });
     handleResult(res, line, quiet);
   } catch (e) {
     showResult(line, `<pre>${esc(e.message)}</pre>`);
@@ -112,6 +113,7 @@ function setState(state) {
   ui.state = state;
   if (ui.feature && !state.features.find((f) => f.key === ui.feature)) ui.feature = null;
   renderAll();
+  loadSpec();
 }
 
 function renderAll() {
@@ -325,9 +327,10 @@ function renderAgents(s) {
     <div class="stack"><div class="card"><h2>Agent runs</h2>${runs || '<p class="empty">No runs yet.</p>'}</div>${health}<div class="card"><h2>Workflow upgrades</h2>${ups}</div></div>
   </div>`;
   const ta = $("#spec-text");
-  if (ta) ta.addEventListener("input", () => { ui.specText = ta.value; ui.specDirty = true; });
+  if (ta) ta.addEventListener("input", () => { ui.specText = ta.value; ui.specDirty = true; $("#spec-state").textContent = SPEC_STATE.dirty; });
 }
 
+const SPEC_STATE = { dirty: "unsaved - saved for you before the next command", clean: "saved" };
 function renderSpecEditor(s) {
   const f = s.features.find((x) => x.key === ui.feature);
   const others = s.features.filter((x) => x.spec && x.key !== f.key);
@@ -340,9 +343,9 @@ function renderSpecEditor(s) {
   }
   const waiting = s.runs.find((r) => r.feature === f.key && !r.merged && !r.discarded);
   return `<div class="card"><div class="card-head"><h2>Spec: ${esc(f.title)}</h2><div class="row"><code class="small">${esc(f.spec)}</code><button class="ghost small" data-feature="">close</button></div></div>
-    <textarea class="spec" id="spec-text" spellcheck="true">${esc(ui.specText)}</textarea>
+    <textarea class="spec" id="spec-text" spellcheck="true" ${ui.specFor === f.spec ? "" : "disabled"}>${ui.specFor === f.spec ? esc(ui.specText) : "Loading..."}</textarea>
     <div class="row" style="margin-top:8px"><button data-spec-save>Save</button><button data-spec-check>Save & check spec</button>
-      <span class="small muted">${ui.specDirty ? "unsaved changes" : "saved"}</span></div>
+      <span class="small muted" id="spec-state">${ui.specDirty ? SPEC_STATE.dirty : SPEC_STATE.clean}</span></div>
     ${ui.specCheck ? `<div class="output" style="margin-top:10px;background:var(--term-bg);color:var(--term-text);padding:10px;border-radius:8px">${ui.specCheck}</div>` : ""}
     <h3 style="margin-top:14px">Run agents on this spec</h3>
     <div class="row"><label>Agents <select id="in-agents">${[1, 2, 3, 4, 5, 6].map((n) => `<option>${n}</option>`).join("")}</select></label>
@@ -363,19 +366,38 @@ function renderRun(r) {
 }
 
 async function openFeature(key) {
+  if (!(await keepSpec())) return;
   ui.feature = key || null;
-  ui.specCheck = "";
-  ui.specDirty = false;
-  const f = key && ui.state.features.find((x) => x.key === key);
-  ui.specText = f && f.spec ? (await api("/api/file?path=" + encodeURIComponent(f.spec))).content : "";
+  ui.specCheck = ui.specFor = ui.specText = "";
   renderAgents(ui.state);
+  await loadSpec();
+}
+
+/* the file is the truth: read it again after every command, unless there are unsaved edits */
+async function loadSpec() {
+  const find = () => ui.state && ui.state.features.find((x) => x.key === ui.feature);
+  const f = find();
+  if (!f || !f.spec || ui.specDirty) return;
+  const res = await api("/api/file?path=" + encodeURIComponent(f.spec)).catch(() => null);
+  const now = find();
+  if (!res || ui.specDirty || !now || now.spec !== f.spec) return;
+  if (ui.specFor === f.spec && ui.specText === res.content) return;
+  ui.specFor = f.spec; ui.specText = res.content;
+  if (ui.tab === "agents") renderAgents(ui.state);
+}
+
+/* save unsaved spec edits; false = it failed, so don't go on */
+async function keepSpec() {
+  if (!ui.specDirty) return true;
+  try { await saveSpec(false); return true; } catch (e) { alert("Your spec could not be saved: " + e.message); return false; }
 }
 
 async function saveSpec(check) {
   const f = ui.state.features.find((x) => x.key === ui.feature);
-  if (!f || !f.spec) return;
-  await api("/api/file", { path: f.spec, content: ui.specText });
-  ui.specDirty = false;
+  if (!f || !f.spec || ui.specFor !== f.spec) { ui.specDirty = false; return; }
+  const text = ui.specText;
+  await api("/api/file", { path: f.spec, content: text });
+  if (ui.specText === text) ui.specDirty = false;
   if (check) {
     const res = await api("/api/command", { line: `spec check ${f.spec}` });
     appendTerminal(res.html);
@@ -539,10 +561,11 @@ function setupTerminal() {
     ui.termHistory.push(line);
     ui.termIndex = ui.termHistory.length;
     if (line.trim() === "clear") { $("#term-log").innerHTML = ""; return; }
-    runCommand(line, { quiet: true });
+    runCommand(line, { quiet: true, recalled: !!ui.recalled });
+    ui.recalled = false;
   });
   input.addEventListener("keydown", async (e) => {
-    if (e.key === "ArrowUp" && ui.termIndex > 0) { ui.termIndex--; input.value = ui.termHistory[ui.termIndex]; e.preventDefault(); }
+    if (e.key === "ArrowUp" && ui.termIndex > 0) { ui.recalled = true; ui.termIndex--; input.value = ui.termHistory[ui.termIndex]; e.preventDefault(); }
     else if (e.key === "ArrowDown") { ui.termIndex = Math.min(ui.termHistory.length, ui.termIndex + 1); input.value = ui.termHistory[ui.termIndex] || ""; e.preventDefault(); }
     else if (e.key === "l" && e.ctrlKey) { $("#term-log").innerHTML = ""; e.preventDefault(); }
     else if (e.key === "Tab") {
@@ -608,6 +631,7 @@ function showDebrief(html) {
 /* ------------------------------------------------------------------ start screen */
 async function showStart() {
   const info = await api("/api/start-info");
+  if (info.question) return resumeQuestion(info.question);
   $("#start").hidden = false;
   const scen = info.scenarios.map((sc) => `<label class="scenario"><input type="radio" name="scenario" value="${sc.id}" ${sc.id === info.recommended ? "checked" : ""}>
       <div><b>${esc(sc.company)}</b> ${sc.id === info.recommended ? pill("recommended", "accent") : ""} ${sc.played ? pill(`played ${sc.played}×`) : ""}<div class="small">${esc(sc.tagline)}</div></div></label>`).join("");
@@ -620,13 +644,27 @@ async function showStart() {
     <p class="small muted" style="margin-top:12px">Progress across runs: ${p.mastered}/${p.terms} terms and ${p.bash_mastered}/${p.bash} shell skills mastered · ${info.runs} run(s) completed.</p>`;
 }
 
-async function start(mode) {
-  const sel = document.querySelector("input[name=scenario]:checked");
-  const res = await api("/api/start", { mode, scenario: sel ? sel.value : null });
+function showGame() {
   $("#start").hidden = true;
   ["#topbar", "#tabs", "#main"].forEach((id) => ($(id).hidden = false));
+}
+/* the page was reloaded while the game was waiting for an answer: ask again */
+function resumeQuestion(q) {
+  showGame();
+  ui.lastLine = "(continue)";
+  openQuestion(q);
+}
+
+async function start(mode) {
+  const sel = document.querySelector("input[name=scenario]:checked");
+  let res;
+  try { res = await api("/api/start", { mode, scenario: sel ? sel.value : null }); }
+  catch (e) { alert("Not possible right now: " + e.message); return showStart(); }
+  showGame();
   $("#term-log").innerHTML = "";
-  ui.glossary = null;
+  // nothing of the previous company may stay on screen
+  Object.assign(ui, { glossary: null, feature: null, specText: "", specFor: "", specDirty: false, specCheck: "", runFile: {},
+    nbKey: null, nbText: "", mapOpen: undefined, stage: undefined });
   handleResult(res, mode === "new" ? "(new run)" : "(continue)", false);
 }
 
@@ -706,6 +744,8 @@ $("#modal-close").addEventListener("click", () => {
   if (ui.question) return;      // a question must be answered - the game is waiting for it
   closeModal();
 });
+
+window.addEventListener("beforeunload", (e) => { if (ui.specDirty) e.preventDefault(); });
 
 setupTerminal();
 showStart().catch((e) => ($("#start-body").textContent = "Could not reach the game server: " + e.message));

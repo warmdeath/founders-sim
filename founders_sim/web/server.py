@@ -103,6 +103,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"path": path, "content": r.session.fs.read(path, COMPANY)})
             if url.path == "/api/complete":
                 from ..shell.completion import ShellCompleter
+                if not r.busy:
+                    r.session.on_use("tab", True)      # the skill counts here as it does in the terminal
                 fragment, options = ShellCompleter(r.session.shell).candidates(query.get("text", ""))
                 return self._json({"fragment": fragment, "options": options[:60]})
             if url.path == "/api/notebook":
@@ -124,13 +126,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(self._with_state(r.start(body.get("mode", "continue"), body.get("scenario"))))
             if url.path == "/api/command":
                 line = str(body.get("line", "")).strip()[:2000]
-                return self._json(self._with_state(r.command(line)))
+                return self._json(self._with_state(r.command(line, bool(body.get("recalled")))))
             if url.path == "/api/answer":
                 return self._json(self._with_state(r.answer(body.get("value"))))
             if url.path == "/api/save":
                 return self._json(self._with_state(r.save()))
             if url.path == "/api/file":
-                if r.session is None or r.busy:
+                if r.session is None or r.busy or r.ended:
                     return self._json({"error": "not now"}, 409)
                 s = r.session
                 path = s.fs.normalize(str(body.get("path", "")), COMPANY)

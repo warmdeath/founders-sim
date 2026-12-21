@@ -81,10 +81,13 @@ def test_glossary_covers_the_whole_curriculum():
     assert sum(len(t["terms"]) for t in data["tiers"]) >= 190 and len(data["lessons"]) >= 38
 
 
+RUNNERS = {}
+
+
 @pytest.fixture
 def server():
     httpd = make_server(0)
-    httpd.RequestHandlerClass.runner = Runner()
+    httpd.RequestHandlerClass.runner = RUNNERS["now"] = Runner()
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
     yield f"http://127.0.0.1:{httpd.server_address[1]}"
@@ -146,3 +149,51 @@ def test_end_of_run_shows_the_debrief_and_starts_the_next_run():
     assert r.session.profile.runs == 1
     res = r.start("new", "ledgerly")               # run 2: the player picks the scenario
     assert r.session.game.company == "Ledgerly" and r.session.game.run_number == 2 and not res["ended"]
+
+
+# ---------------------------------------------- bugs found in the review of the web UI
+def test_brackets_in_a_command_are_text_not_colours():
+    r = started()
+    res = r.command("echo '[/x]' > reports/a.txt; cat reports/a.txt")
+    assert res["html"].count("[/x]") == 2 and r.session.fs.read("/home/founder/company/reports/a.txt") == "[/x]\n"
+    assert "[a-z]" in r.command("grep '[a-z]' product/ideas.md")["html"]
+    assert r.command("course done 2.1")["question"]["kind"] == "ask"
+    assert "Not yet" in r.answer("[/x]")["html"]
+
+
+def test_a_finished_run_stays_finished(server):
+    from founders_sim import save as savefile
+    call(server, "/api/start", {"mode": "new"})
+    r = RUNNERS["now"]
+    r.session.game.energy = 5
+    assert call(server, "/api/command", {"line": "crunch"})["ended"] and r.session.profile.runs == 1
+    for path, body in (("/api/command", {"line": "status"}), ("/api/file", {"path": "reports/x.txt", "content": "x"})):
+        with pytest.raises(urllib.error.HTTPError) as err:
+            call(server, path, body)
+        assert err.value.code == 409
+    assert not savefile.has_save()
+
+
+def test_reload_during_a_question_gets_it_back(server):
+    call(server, "/api/start", {"mode": "new"})
+    call(server, "/api/command", {"line": "nano reports/n.txt"})
+    assert call(server, "/api/start-info")["question"]["kind"] == "edit"
+    assert call(server, "/api/answer", {"value": "kept"})["state"] and call(server, "/api/start-info")["question"] is None
+
+
+def test_buttons_work_after_cd():
+    r = started()
+    r.session.game.idea = 0
+    for line in ("spec new flashcards", "cd customers", "spec new exam_planner --from product/specs/flashcards.md"):
+        r.command(line)
+    assert "Score" in r.command("spec check product/specs/flashcards.md")["html"]
+    r.command("agent run product/specs/flashcards.md --agents 1 --model fast")
+    assert len(r.session.game.runs) == 1
+
+
+def test_tab_and_up_arrow_count_in_the_browser(server):
+    call(server, "/api/start", {"mode": "new"})
+    call(server, "/api/complete?text=inter")
+    call(server, "/api/command", {"line": "pwd", "recalled": True})
+    used = RUNNERS["now"].session.game.used
+    assert used["tab"] and used["up_arrow"]

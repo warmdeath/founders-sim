@@ -17,6 +17,7 @@ import threading
 import traceback
 
 from rich.console import Console
+from rich.markup import escape
 from rich.terminal_theme import MONOKAI
 from rich.text import Text
 
@@ -62,12 +63,12 @@ class WebIO(IO):
         except (TypeError, ValueError):
             index = default
         index = max(0, min(len(options) - 1, index))
-        self.print(f"  [dim]→ {options[index]}[/dim]", markup=True)
+        self.print(f"  [dim]→ {escape(options[index])}[/dim]", markup=True)
         return index
 
     def ask(self, prompt):
         answer = self._question({"kind": "ask", "title": Text.from_markup(prompt.strip()).plain, "default": ""})
-        self.print(f"  [dim]→ {answer}[/dim]")
+        self.print(f"  [dim]→ {escape(str(answer))}[/dim]")
         return str(answer or "")
 
     def edit(self, text, title=""):
@@ -118,7 +119,7 @@ class Runner:
                 try:
                     action()
                 except Exception:                       # never kill the server; show the error instead
-                    self.io.print(f"[bad]Internal error[/bad]\n{traceback.format_exc()}", markup=True)
+                    self.io.print(f"[bad]Internal error[/bad]\n{escape(traceback.format_exc())}", markup=True)
                 finally:
                     self._paused.set()
 
@@ -145,16 +146,20 @@ class Runner:
         return {"html": html, "question": question, "ended": self.ended}
 
     # ------------------------------------------------------------ actions
-    def command(self, line: str) -> dict:
-        """Run one shell command line exactly as if it had been typed."""
+    def command(self, line: str, recalled: bool = False) -> dict:
+        """Run one shell command line exactly as if it had been typed (`recalled` = fetched with the Up arrow)."""
         if self.session is None:
             raise Busy("no game is running - start or continue one first")
+        if self.ended:                             # saving now would bring a finished run back to life
+            raise Busy("this run is over - start the next one")
 
         def action():
             from ..game import debrief
             s = self.session
             self.io.print(f"[bold green]founder@{s.game.company.lower()}[/]:[bold blue]{s.shell.prompt_path()}[/]$ "
-                          f"{line}", markup=True, highlight=False)
+                          f"{escape(line)}", markup=True, highlight=False)
+            if recalled:
+                s.on_use("up_arrow", True)
             s.shell.run_line(line)
             s.after_line(line)
             if s.game.ended and not self.ended:

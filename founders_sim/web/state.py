@@ -206,7 +206,8 @@ def start_info(runner) -> dict:
     recommended = "focusly"
     if p.runs:
         _, recommended = debrief.plan_next_run(p, p.endings[-1]["scenario"] if p.endings else "")
-    return {"save": save, "runs": p.runs, "profile": p.counts(), "endings": p.endings[-5:],
+    return {"question": runner.question if runner.busy else None,
+            "save": save, "runs": p.runs, "profile": p.counts(), "endings": p.endings[-5:],
             "recommended": recommended, "first_run": p.runs == 0, "active": runner.session is not None and not runner.ended,
             "scenarios": [{"id": k, "company": v.company, "tagline": v.tagline, "model": v.model,
                            "played": p.scenarios.get(k, 0)} for k, v in SCENARIOS.items()]}

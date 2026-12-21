@@ -525,6 +525,13 @@ def cmd_sales(ctx: Ctx):
 
 
 # ================================================================== product
+def company_file(ctx: Ctx, path: str) -> str:
+    """Game commands also find files given from ~/company, wherever you stand (the web buttons rely on it)."""
+    if not ctx.fs.exists(path, ctx.sh.cwd) and ctx.fs.is_file(path, COMPANY):
+        return ctx.fs.normalize(path, COMPANY)
+    return path
+
+
 def cmd_spec(ctx: Ctx):
     s, g = S(ctx), S(ctx).game
     args = ctx.args
@@ -540,7 +547,7 @@ def cmd_spec(ctx: Ctx):
         if ctx.fs.exists(path):
             return ctx.fail(f"product/specs/{key}.md already exists. Edit it: nano product/specs/{key}.md")
         if len(args) == 4:                      # reuse the structure of a spec you already wrote
-            source = ctx.fs.read(args[3], ctx.sh.cwd)
+            source = ctx.fs.read(company_file(ctx, args[3]), ctx.sh.cwd)
             body = source.split("\n## ", 1)[1] if "\n## " in source else ""
             ctx.fs.write(path, f"# Spec: {feature.title}\nfeature: {key}\n\n## {body}")
             s.good(f"Created product/specs/{key}.md from {args[3]}.")
@@ -561,7 +568,7 @@ def cmd_spec(ctx: Ctx):
         s.learn("spec", "prompt")
         return 0
     if args[:1] == ["check"] and len(args) == 2:
-        text = ctx.fs.read(args[1], ctx.sh.cwd)
+        text = ctx.fs.read(company_file(ctx, args[1]), ctx.sh.cwd)
         key = agents.spec_feature(text, args[1])
         info = agents.score_spec(s, text, key)
         s.say(f"[title]Spec review: {args[1]}[/title]  feature: {key}")
@@ -630,6 +637,7 @@ def cmd_agent(ctx: Ctx):
             return usage(ctx, "agent run <spec file> [--agents N] [--model fast|smart]")
         if model not in agents.MODELS:
             return ctx.fail(f"unknown model '{model}' (choose: fast, smart; default comes from $AGENT_MODEL)")
+        path = company_file(ctx, path)
         if not ctx.fs.is_file(path, ctx.sh.cwd):
             return ctx.fail(f"{path}: No such file. Create a spec with `spec new <feature>`")
         run = agents.start_run(s, path, n_agents, model)
