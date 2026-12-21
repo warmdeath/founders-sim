@@ -11,8 +11,11 @@ It is a learning tool first and a game second. By the end of a few runs you will
 - **the terminal**: about 50 real bash commands and shell features (pipes, redirection, wildcards,
   quoting, scripts, permissions) and how to combine them - 38 lessons in all
 - **agentic AI**: specs, context, tool use, review, tests, evals, parallel agents, guardrails, technical debt
-- **startups, venture capital and corporate finance**: 191 terms, each explained when it first matters,
-  with your own company's numbers, and saved in an in-game notebook
+- **startups, venture capital and corporate finance**: 212 terms, each explained when it first matters,
+  with your own company's numbers, and saved in an in-game notebook. Researched entries show their sources
+  and the month they were checked
+- **how it really works in Italy and the EU**: Partita IVA and the flat-rate regime, SRL/SRLS, startup
+  innovativa, VAT, e-invoicing, GDPR, the EU AI Act, Italian SAFEs, Smart&Start - amounts are in euro
 
 Nothing you type in the game can touch your real computer: every command works on a virtual filesystem.
 
@@ -232,6 +235,7 @@ To get the newest version of the game later, run `git pull` inside the folder.
 | `help`, `man <command>` | list commands / manual for one command |
 | `status`, `metrics`, `dash` | how the company is doing (`dash` is full screen, `q` to leave) |
 | `goals` | the three ways to win this run, and how far you are |
+| `map` | the Founder's map: how the real journey works, phase by phase, and where you are (`map sources` lists every source) |
 | `growth` | where customers come from and why they leave |
 | `next` | end the week |
 | `notebook`, `glossary` | everything you have learned / the whole curriculum |
@@ -282,7 +286,7 @@ The app has the same company in four workspaces:
 | **Company** | dashboard and charts, the three ways to win, customers and pricing, the sales pipeline, investors, term sheets, cap table, loans, team, inbox |
 | **Agents** | the roadmap, a spec editor with `spec check`, running agents, their reports and test logs, review and merge, workflow upgrades |
 | **Terminal** | the real simulated shell over the same company folder |
-| **Learn** | the tutor, practice quiz, shell challenges, the Founder's Notebook and the whole curriculum map |
+| **Learn** | the Founder's map (the real journey of a solo founder, and where you are), the tutor, practice quiz, shell challenges, the Founder's Notebook and the whole curriculum |
 
 Every button runs a real shell command, and the app shows you which one ("You ran `interview maria`"),
 so the terminal keeps teaching you while you click. Terminal and web share one save: you can switch

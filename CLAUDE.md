@@ -6,7 +6,7 @@ playtest found, what was fixed, and what is still open - check it before changin
 
 ## Goal
 
-A terminal game that teaches an 18-year-old solo founder three things at once: real bash, agentic-AI
+A terminal (and browser) game that teaches an 18-year-old Italian solo founder three things at once: real bash, agentic-AI
 working practices, and the vocabulary of startups / VC / corporate finance. **Learning tool first, game
 second.** The player controls everything through a simulated bash shell over a virtual filesystem.
 
@@ -22,7 +22,9 @@ Non-negotiables from the spec:
   127.0.0.1 only and (on WSL) runs `explorer.exe <url>` to open the page.
 - Every mechanic teaches its real-world concept the first time it appears and stores it in the Notebook.
   Never a wall of definitions (max two concept panels per command; the rest become one-line notes).
-- Concepts must be accurate; simplifications are stated (in code comments and `REVIEW.md`).
+- Concepts must be accurate and current; simplifications are stated (in code comments, `REVIEW.md` and the
+  in-game `notebook/000_what_is_simplified.md`). Researched facts cite sources (`learn/sources.py`) with a
+  checked month. Italy/EU first, amounts in euro; US VC terms are kept and mapped to Italian practice.
 - Runs build on each other through the persistent learner profile.
 
 ## Run and test
@@ -31,7 +33,7 @@ Non-negotiables from the spec:
 pip install -r requirements.txt
 python3 -m founders_sim            # play (continues a save)
 python3 -m founders_sim --new --seed 3
-python3 -m pytest                  # 82 tests, about 3.5 seconds
+python3 -m pytest                  # 85 tests, about 5 seconds
 python3 -m founders_sim --web      # browser UI on http://localhost:8765
 ```
 
@@ -55,7 +57,10 @@ founders_sim/
     coreutils.py      simulated unix commands (ls, cat, grep, sort, find, chmod, ...)
     completion.py     Tab completion (commands, paths, game entities)
   learn/
-    terms.py          THE VOCABULARY CURRICULUM: 191 ordered terms + DEEPER notes (data)
+    terms.py          THE VOCABULARY CURRICULUM: 212 ordered terms + DEEPER notes (data)
+    research.py       researched 'go deeper' text + source ids per term (applied to TERMS at import)
+    sources.py        every source (title, url, official/report/guide) and the CHECKED month
+    founder_map.py    the Founder's map: 7 real-world phases, Italy/EU, with 'you are here' (`map`)
     bash_lessons.py   the bash curriculum: 38 lessons + man pages (data)
     notebook.py       unlocking terms/lessons, notebook and glossary screens
     profile.py        persistent learner profile (mastery across runs)
@@ -106,7 +111,12 @@ for files just read, and advances tutorial missions.
   then call `s.learn("id")` where the situation arises (or add a condition to `learn/situations.py`) and
   `s.credit("id")` when the player applies it. A test fails if any term is unreachable.
 - Mastery pacing: `quiz.question_of_the_week` (1 question in run 1, 2 afterwards) is the main source of
-  credits; a simulated learner masters ~155 of 191 terms in 6 runs. Re-check if you change it.
+  credits; a simulated learner masters ~169 of 212 terms in 6 runs. Re-check if you change it.
+- Research rules: put numbers and current practice in `learn/research.py` with source ids, never bare claims;
+  prefer official sources, say when sources disagree, give ranges not false precision. When rules or
+  benchmarks may have changed (yearly: Italian tax, EU law, VC data, agent tooling), re-check the sources and
+  bump `sources.CHECKED`. A test rejects unknown source ids; the reachability test ignores the data files.
+- Money is shown in euro via `session.money()`; never write `$` amounts in game text (the shell's `$` is fine).
 - Build `quiz.Question` with `explain=` as a keyword: the 5th positional slot is `options`, and the
   constructor raises if a string lands there (this bug once broke every investor calculation question).
 - Test harnesses that auto-answer questions hide display bugs: render new question types once through

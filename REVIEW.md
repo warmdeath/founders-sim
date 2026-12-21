@@ -94,7 +94,7 @@ In this order — each is short enough to read in one sitting and builds on the 
 | **Real files only in `~/.founders_sim/`** (profile, save, history). | "Sandboxed", but a persistent profile and persistent history have to live somewhere. |
 | **`nano` is a multi-line prompt**, not a nano clone. | Editing specs needs an editor; emulating nano's UI teaches little. Real nano's keys are in `man nano`. |
 | **Game files are read-only (`r--r--r--`), yours are not.** | A small, natural permissions lesson; `ls -l` shows the difference. |
-| **Currency is the US dollar.** | The vocabulary (ARR multiples, SAFE, Series A) is taught in dollars everywhere. |
+| **Italy and the EU first, in euro** (third pass): company setup (Partita IVA, SRL/SRLS, startup innovativa), VAT/OSS, e-invoicing, GDPR, the EU AI Act, Italian funding (Italian SAFE, investor tax incentives, Smart&Start, EIC) and taxes (IRES/IRAP, INPS). US venture vocabulary (SAFE, Delaware-style terms) stays, with notes on how it maps to Italy. | The player is an Italian solo founder; most VC vocabulary is American, but the paperwork, taxes and public money they will meet are Italian and European. |
 | **Game commands live beside bash commands and obey pipes and redirects.** | `metrics | grep -i runway` should just work; one mental model. |
 
 **Decisions added in the second pass** (details and the problems behind them in `PLAYTEST.md`):
@@ -112,6 +112,8 @@ In this order — each is short enough to read in one sitting and builds on the 
 | **Some entries get a "Go deeper" section** (benchmarks, common mistakes, practice), shown in the Notebook but not in the pop-up. Practice questions vary: recognise the definition, explain why it matters, spot it in your company. | "Know in depth" without turning pop-ups into walls of text. |
 | **The game states its own simplifications** in `notebook/000_what_is_simplified.md`, linked from the first email. | The brief asks to state what is simplified; REVIEW.md is not something a player reads. |
 | **Optional save sync through a private git repo** (`sync.py`, `--sync-setup URL`): pull when the game starts, commit + push on `save`, `quit` and at the end of a run; on a conflict the player chooses and the other copy is backed up. | Lets one player continue the same run on a desktop and a laptop, with no server to run. It uses real git, which the game already teaches. Shell history is not synced, because it changes on every command and would conflict all the time. |
+| **Researched entries cite their sources and the month they were checked** (`learn/sources.py`, `learn/research.py`): 45 sources graded official / report / guide; 46 entries carry them, including current benchmarks (churn, conversion, CAC payback, NRR, AI gross margins), agentic-AI evidence (METR, DORA, Veracode, OWASP) and Italian rules. Where sources disagree the text says so. | Rules and benchmarks change every year; a learner must be able to check a claim and see how old it is. `map sources` lists them all. |
+| **The Founder's map** (`learn/founder_map.py`, `map` command, top of the web Learn tab): seven real-world phases of a solo founder's journey, each with the work, typical time and numbers, Italian/EU steps, how startup, agents and terminal meet, the classic mistake, and the game commands that practise it - with "you are here" from the run. | The game teaches pieces; the map shows how they fit together in real life, so each mechanic has a place in the whole workflow. |
 | **A browser UI (`--web`) with one company in four workspaces** (Company, Agents, Terminal, Learn), instead of three separate apps. | The game teaches through the links between startup, agents and shell (an investor's question is hard because of churn you caused by skipping review; the term sheet is a file you read). Separate apps would cut those links; practice pages per topic sit in Learn. |
 | **Every web button sends a real shell command and shows it**; the server runs the existing engine (stdlib HTTP, no new dependencies). | One rulebook and one save for both front ends, and the terminal keeps teaching while you click. Questions the game asks mid-command are bridged by pausing a worker thread until the browser answers. |
 
@@ -119,7 +121,9 @@ In this order — each is short enough to read in one sitting and builds on the 
 
 **Economy**
 - Customers are a number (with decimals), not individuals; one blended churn rate; revenue is collected
-  weekly; one price for everyone. No taxes, depreciation or VAT. No annual plans (except one event).
+  weekly; one price for everyone. No taxes, depreciation or VAT in the simulation (they are taught in the
+  notebook and the map, not simulated). No annual plans (except one event). There is no simulated company
+  formation: the SRL, Partita IVA and e-invoicing steps are explained, not played.
 - "Fit" is a single score from hidden feature weights; real product-market fit is not one number.
 - CAC is blended (all marketing spend / all new customers over four weeks).
 - The valuation shown is a formula (story early, ARR × multiple later). Real valuations are negotiated.
@@ -154,36 +158,35 @@ In this order — each is short enough to read in one sitting and builds on the 
 
 ## 5. The curriculum, in order
 
-### Vocabulary (191 terms)
+### Vocabulary (212 terms)
 
 Each term has: a plain definition, why it matters, an example filled with your company's numbers, and
-related terms; 53 key terms also have a "Go deeper" section. Within a stage, terms are listed in teaching order; a term's prerequisites always come
+related terms; 65 key terms also have a "Go deeper" section and 46 cite sources with a checked date. Within a stage, terms are listed in teaching order; a term's prerequisites always come
 earlier (enforced by a test). Source: `founders_sim/learn/terms.py`.
 
-**Stage 1 — Foundations: problems, customers, money in and out** (21 terms)
+**Stage 1 — Foundations: problems, customers, money in and out** (27 terms)
 
-Startup → Founder → Problem (customer pain) → Customer interview → Hidden need (customer insight) → Willingness to pay (WTP) → Validation → Problem/solution fit → MVP (minimum viable product) → Iteration → Pivot → Revenue → Pricing → Costs (expenses) → Profit → Cash → Burn rate → Runway → Bootstrapping → Ramen profitable → Burnout
+Startup → Founder → Problem (customer pain) → Customer interview → Hidden need (customer insight) → Willingness to pay (WTP) → Validation → Problem/solution fit → MVP (minimum viable product) → Iteration → Pivot → Revenue → Pricing → Costs (expenses) → Profit → Cash → Burn rate → Runway → Bootstrapping → Ramen profitable → Burnout → Partita IVA and the flat-rate regime (regime forfettario) → SRL and SRLS (the Italian limited company) → Startup innovativa (Italy's innovative-startup status) → IVA / VAT (and selling across the EU) → Electronic invoicing (fatturazione elettronica, SDI) → GDPR (EU data protection)
 
-**Stage 2 — Building with AI agents** (36 terms)
+**Stage 2 — Building with AI agents** (44 terms)
 
-LLM (large language model) → AI agent (coding agent) → Tool use (function calling) → Agentic loop → Prompt → System prompt → Spec (specification) → Context (and context window) → RAG (retrieval-augmented generation) → Token → Compute budget → Model tier (fast vs. smart) → Task decomposition → Acceptance criteria → Hallucination → Review (code review) → Human in the loop → Bug → Automated tests → Merge (ship) → Version control (git) → Technical debt → Refactoring → Incident → Plan mode (plan before code) → Project memory file (AGENTS.md / CLAUDE.md) → Parallel agents → Coordination cost → Subagents (orchestration) → CI (continuous integration) → Regression → Evals (evaluation suite) → Fine-tuning → Guardrails (sandbox and permissions) → Prompt injection → MCP (Model Context Protocol)
+LLM (large language model) → AI agent (coding agent) → Tool use (function calling) → Agentic loop → Prompt → System prompt → Spec (specification) → Context (and context window) → Context engineering → RAG (retrieval-augmented generation) → Token → Compute budget → Model tier (fast vs. smart) → Task decomposition → Acceptance criteria → Spec-driven development → Hallucination → Review (code review) → Human in the loop → Bug → Automated tests → Merge (ship) → Version control (git) → Technical debt → Refactoring → Incident → Plan mode (plan before code) → Project memory file (AGENTS.md / CLAUDE.md) → Skills and plugins (packaged know-how for agents) → Parallel agents → Isolated workspaces (git worktrees) → Coordination cost → Subagents (orchestration) → CI (continuous integration) → Regression → Evals (evaluation suite) → Fine-tuning → Guardrails (sandbox and permissions) → Hooks (automatic guardrails) → Prompt injection → Security of AI-written code → MCP (Model Context Protocol) → What AI really does to developer productivity → EU AI Act
 
-**Stage 3 — Growth and unit economics** (29 terms)
+**Stage 3 — Growth and unit economics** (31 terms)
 
-Customer vs. user → Subscription (recurring revenue) → MRR (monthly recurring revenue) → ARR (annual recurring revenue) → Growth rate (MoM) → KPI and north-star metric → Churn → Retention → ARPU (average revenue per user) → COGS (cost of goods sold) → Gross margin → CAC (customer acquisition cost) → LTV (customer lifetime value) → LTV:CAC ratio → CAC payback period → Unit economics → Product-market fit (PMF) → Premature scaling → Conversion rate → A/B test (experiment) → Freemium → Funnel → Word of mouth (virality) → Cohort → Net revenue retention (NRR) → Expansion revenue → Default alive / default dead → Break-even → Fixed vs. variable costs
+Customer vs. user → Subscription (recurring revenue) → MRR (monthly recurring revenue) → ARR (annual recurring revenue) → Growth rate (MoM) → KPI and north-star metric → Benchmarks (what 'good' looks like) → Churn → Retention → ARPU (average revenue per user) → COGS (cost of goods sold) → Gross margin → CAC (customer acquisition cost) → LTV (customer lifetime value) → LTV:CAC ratio → CAC payback period → Unit economics → Product-market fit (PMF) → Premature scaling → Conversion rate → A/B test (experiment) → Freemium → Free trial vs. freemium (conversion benchmarks) → Funnel → Word of mouth (virality) → Cohort → Net revenue retention (NRR) → Expansion revenue → Default alive / default dead → Break-even → Fixed vs. variable costs
 
 **Stage 4 — Go-to-market, markets and competition** (29 terms)
 
 B2C (business-to-consumer) → B2B (business-to-business) → SaaS (software as a service) → ICP (ideal customer profile) → Market segment → TAM (total addressable market) → SAM (serviceable addressable market) → SOM (serviceable obtainable market) → Go-to-market (GTM) → Acquisition channel → Launch → Positioning → Value proposition → Competitor → Moat (defensibility) → Network effects → Switching costs → Sales cycle → Sales pipeline → ACV (annual contract value) → Enterprise sales → Champion → Pilot (proof of concept) → Procurement → Payment terms (net-30) and accounts receivable → Usage-based pricing → Marketplace → GMV (gross merchandise value) → Take rate
 
-**Stage 5 — Fundraising and ownership** (45 terms)
+**Stage 5 — Fundraising and ownership** (48 terms)
 
-Equity (shares) → Investor → Friends and family round → Angel investor → Accelerator → Venture capital (VC) → LPs and GPs (how a VC fund works) → Power law (venture returns) → Funding stages (pre-seed, seed, Series A) → Funding round → Pitch → Pitch deck → Traction → The ask (use of funds) → Warm introduction → Due diligence → Valuation → Pre-money valuation → Post-money valuation → Dilution → Cap table (capitalization table) → SAFE (simple agreement for future equity) → Valuation cap → Discount (SAFE / note) → Convertible note → Priced round → SAFE conversion → Term sheet → Lead investor → Negotiating leverage (competing offers) → Liquidation preference → Preferred vs. common stock → Participating preferred → Option pool (ESOP) → Fully diluted shares → Vesting → Cliff → Board of directors (board seat) → Pro-rata rights → Burn multiple → Down round → Anti-dilution protection → Bridge round → Demo day → Strategic investor (corporate VC)
+Equity (shares) → Investor → Friends and family round → Angel investor → Tax incentives for startup investors (Italy) → Accelerator → Venture capital (VC) → LPs and GPs (how a VC fund works) → Power law (venture returns) → Funding stages (pre-seed, seed, Series A) → Funding round → Pitch → Pitch deck → Traction → The ask (use of funds) → Warm introduction → Due diligence → Valuation → Pre-money valuation → Post-money valuation → Dilution → Cap table (capitalization table) → SAFE (simple agreement for future equity) → SAFE in Italy (Italian SAFE, versamento in conto futuro aumento di capitale, SFP) → Valuation cap → Discount (SAFE / note) → Convertible note → Priced round → SAFE conversion → Term sheet → Lead investor → Negotiating leverage (competing offers) → Liquidation preference → Preferred vs. common stock → Participating preferred → Option pool (ESOP) → Fully diluted shares → Vesting → Cliff → Board of directors (board seat) → Pro-rata rights → Burn multiple → Down round → Anti-dilution protection → Bridge round → Demo day → Strategic investor (corporate VC) → Non-dilutive funding: grants and subsidised loans
 
-**Stage 6 — Corporate finance, debt and exits** (31 terms)
+**Stage 6 — Corporate finance, debt and exits** (33 terms)
 
-Income statement (P&L) → EBITDA / operating profit → Depreciation and amortisation → Net income (the bottom line) → Cash flow → Balance sheet → Working capital → Deferred revenue → Debt financing → Principal → Interest and APR → Amortization (loan repayment schedule) → Collateral → Personal guarantee → Limited liability → Covenant → Debt service coverage (DSCR) → Revenue-based financing (RBF) → Venture debt → Warrant → Revenue multiple → DCF (discounted cash flow) → Exit → Acquisition (M&A) → LOI (letter of intent) → Acquihire → Liquidation waterfall → Earn-out → IPO (initial public offering) → Operating leverage → Control
-
+Income statement (P&L) → EBITDA / operating profit → Depreciation and amortisation → Net income (the bottom line) → Company taxes in Italy (IRES, IRAP) and dividends → Paying yourself: salary, contributions (INPS) → Cash flow → Balance sheet → Working capital → Deferred revenue → Debt financing → Principal → Interest and APR → Amortization (loan repayment schedule) → Collateral → Personal guarantee → Limited liability → Covenant → Debt service coverage (DSCR) → Revenue-based financing (RBF) → Venture debt → Warrant → Revenue multiple → DCF (discounted cash flow) → Exit → Acquisition (M&A) → LOI (letter of intent) → Acquihire → Liquidation waterfall → Earn-out → IPO (initial public offering) → Operating leverage → Control
 
 ### Bash (38 lessons)
 
@@ -206,7 +209,7 @@ variable, and writing an executable script. The game checks the real state of th
 
 ## 6. How the quality bar was checked
 
-- **82 automated tests** (`python3 -m pytest`, ~3.5 s): real-bash behaviour and error messages (including
+- **85 automated tests** (`python3 -m pytest`, ~5 s): real-bash behaviour and error messages (including
   `sed`, stderr redirection, `/dev/null`, exit status), sandboxing, curriculum integrity (complete, ordered,
   every term reachable, every generated question well-formed), metric formulas, spec scoring and copy
   detection, agent/review/merge rules, SAFE-conversion and priced-round share math, the liquidation
@@ -227,8 +230,8 @@ variable, and writing an executable script. The game checks the real state of th
   | difficulty 3 | wins, week ~23-29 | wins, week ~37-46 | always loses |
   | difficulty 5 | wins, week ~32-37 | mostly wins, week ~48-67 | always loses |
 
-- **Curriculum pace:** a simulated learner playing six runs (answering ~85% correctly) mastered 22 terms
-  after run 1, 83 after run 3 and 155 of 191 after run 6. The remaining terms belong to paths that bot
+- **Curriculum pace:** a simulated learner playing six runs (answering ~85% correctly) mastered 25 terms
+  after run 1, 83 after run 3 and 169 of 212 after run 6 (80%). The remaining terms belong to paths that bot
   never takes (loans, acquisitions); the focus system steers a human toward them.
 - **The README's Linux steps were executed as written** in a fresh clone and virtual environment, on
   Python 3.10 (Ubuntu 22.04's version) and 3.13; the game and all tests pass on both.
