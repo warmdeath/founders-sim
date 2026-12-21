@@ -13,8 +13,9 @@ from .roadmap_types import RealMission, equals, matches
 
 MEMORY_FILE = """# My product
 
-<one sentence: what it does, and for whom>
+An exam planner for students: you seal a letter to yourself, do the work, and open it.
 
+- SPEC.md says what we build. Read it first; ask me before you go against it.
 - Check your work with ./check.sh and show me the output.
 - Work on a branch, never on main. One idea per commit.
 - Never open .env.
@@ -82,7 +83,7 @@ AGENT_MISSIONS = [
         "3.2", "Give it a memory",
         "Every session starts empty. CLAUDE.md is read at every start, so it is the note you leave for a colleague who forgets everything "
         "overnight. check.sh lets that colleague test their own work.",
-        ["cd ~/my-product && nano CLAUDE.md      # paste the first file below, write your own first sentence (save: Ctrl+O, Enter; leave: Ctrl+X)",
+        ["cd ~/my-product && nano CLAUDE.md      # paste the first file below (save: Ctrl+O, Enter; leave: Ctrl+X)",
          "nano check.sh      # paste the second file", "chmod +x check.sh && ./check.sh      # does your page pass?",
          'git add CLAUDE.md check.sh && git commit -m "Add project memory and a check"',
          'claude -p "What is the test word of this project? Answer with that word only."      # -p: one question, one answer, no conversation',
@@ -134,7 +135,7 @@ AGENT_MISSIONS = [
          "claude -w about      # desk 1: a new folder and the branch worktree-about",
          "Ask: Write about.html: who makes this, and why. Touch no other file. Commit when it is done.",
          "Open a second terminal while it works:", "cd ~/my-product && claude -w help      # desk 2",
-         "Ask: Write help.html: how to start, and how to reach us. Touch no other file. Commit when it is done.",
+         "Ask: Write help.html: how to write a letter to your future self, with three short examples. Touch no other file. Commit when it is done.",
          "git worktree list      # in ~/my-product: three folders, one history", "Leave both with /exit. If it asks, KEEP the worktree.",
          "git diff main...worktree-about      # and the same for worktree-help: now YOU are the slow part",
          "git merge --no-ff --no-edit worktree-about && git merge --no-ff --no-edit worktree-help",

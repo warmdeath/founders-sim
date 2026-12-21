@@ -503,7 +503,7 @@ function renderCourse(s) {
   return `<div class="card founder-map"><div class="card-head"><h2>The course</h2><span class="small muted">half here, half on your own laptop · terminal: <code>course</code></span></div>
     <div class="mapsteps coursemap">${steps}</div>
     <h3>Stage ${st.n}: ${esc(st.title)}</h3><p><i>${esc(st.picture)}</i></p><p>${esc(st.goal)}</p>
-    <p class="small"><b>What lasts:</b> ${esc(st.lasts)}<br><b>Tools we use for it now:</b> ${esc(st.tools)}${st.game ? `<br><b>In the game:</b> ${esc(st.game)}` : ""}</p>${src}</div>
+    <p class="small"><b>What lasts:</b> ${esc(st.lasts)}<br><b>Tools we use for it now:</b> ${esc(st.tools)}${st.game ? `<br><b>In the game:</b> ${esc(st.game)}` : ""}${st.yours ? `<br><b>In your exam planner:</b> ${esc(st.yours)}` : ""}</p>${src}</div>
     <div class="grid g2"><div class="stack"><div class="card"><div class="card-head"><h2>On your own laptop</h2><span class="small">${p.missions}/${p.missions_total}</span></div>
       ${missions ? `<p class="small muted">Type these in your real terminal. The game cannot see your computer; you paste one line back, and it is not kept.</p>${missions}` : soon}</div></div>
     <div class="stack"><div class="card"><div class="card-head"><h2>Drills in the simulator</h2><span class="small">${p.drills}/${p.drills_total}</span></div>${drills || soon}</div>

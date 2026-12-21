@@ -148,6 +148,8 @@ for files just read, and advances tutorial missions.
 - The course: a stage is `ready` only when it has real missions; otherwise it says 'planned'. Never let the game look at the real
   disk. Proof is one pasted line without private data, better one the game can compute (a git id); store only that it is done. Check
   tool instructions against official docs and add them to `sources.py`. In steps, notes go after `# ` so a copied line still runs.
+- The learner's real product is an exam planner with a sealed letter: `learn/product_spec.md` (pasted in mission 2.5) is its spec, and
+  `Stage.yours` says what each stage does for it. Build new missions around it. Never commit the learner's own exam dates or letters.
 - A drill explains itself: `why_not(s, answer)` returns the first thing still wrong ("" = solved), dangerous things first; `after` is the
   takeaway. Files a mission gives to paste are tested in real bash too. Claude Code changes often: re-check stage 3 against its docs
   (the `cc_*` sources) and `claude --help` when bumping `sources.CHECKED`.

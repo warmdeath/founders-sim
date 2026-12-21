@@ -13,6 +13,7 @@ Nothing pasted is stored, only that the mission is done.
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from dataclasses import dataclass, field
 
 from ..shell.gitcore import _tree_bytes, blob_id, object_id
@@ -21,6 +22,7 @@ from .bash_lessons import LESSONS
 from .roadmap_types import RealMission, equals, matches
 
 README_TEXT = "# My product\n"
+SPEC_TEXT = (Path(__file__).parent / "product_spec.md").read_text(encoding="utf-8")   # the learner's own product
 HELLO = "hello founder\n"
 
 
@@ -38,6 +40,7 @@ class Stage:
     missions: list[RealMission] = field(default_factory=list)
     sources: list[str] = field(default_factory=list)
     game: str = ""                       # where the simulator already touches it
+    yours: str = ""                      # what this stage does for the learner's own product
 
     @property
     def state(self) -> str:
@@ -104,15 +107,17 @@ SAFETY_MISSIONS = [
     RealMission(
         "2.5", "A first page, on its own branch",
         "This is how you will work with agents every day: they build on a branch, you read the diff, you merge.",
-        ["cd ~/my-product && git switch -c home-page",
-         "Create index.html: one page that says what your product does and for whom. Write it, or let your agent write it.",
+        ["cd ~/my-product && nano SPEC.md      # paste the file below: your exam planner on one page. Change what you disagree with",
+         'git add SPEC.md && git commit -m "Write down what we build"', "git switch -c home-page",
+         "Create index.html: the page described in SPEC.md under 'First page'. Write it, or let your agent write it from that file.",
          "Open it in your browser. (From Ubuntu on Windows:  explorer.exe index.html )",
          'git add index.html && git commit -m "Add home page"',
          "git diff main...home-page      # read every line; ask the agent about any you don't understand",
          "git switch main      # index.html vanishes: it lives on the other branch", "git merge --no-ff --no-edit home-page",
          "git log --oneline --graph      # your first fork and join", "git log --merges --oneline -1"],
         "Paste the output of the last command",
-        matches(r"Merge branch 'home-page'", "I expect a line with: Merge branch 'home-page'. Did you merge with --no-ff while standing on main?")),
+        matches(r"Merge branch 'home-page'", "I expect a line with: Merge branch 'home-page'. Did you merge with --no-ff while standing on main?"),
+        files=(("SPEC.md", SPEC_TEXT),)),
     RealMission(
         "2.6", "Lock the secrets out",
         "Keys often leak by accident, through `git add .`. Close that door before you have any keys.",
@@ -145,7 +150,8 @@ STAGES = [
           "Snapshots named by their content. Work on a branch, look, then merge.", "git, GitHub",
           lessons=[x for x in LESSONS if x.startswith("git_") and x != "git_worktree"], drills=["g1", "g2", "g3", "g4"], missions=SAFETY_MISSIONS,
           sources=["git_objects_book", "github_email", "github_auth", "github_add_code", "github_secrets"],
-          game="every `agent run` commits to a branch in ~/company/product/code"),
+          game="every `agent run` commits to a branch in ~/company/product/code",
+          yours="the spec and the first page of your exam planner, safe on GitHub"),
     Stage(3, "Directing agents", "A film director: you don't act, you make sure everyone knows the scene.",
           "Get good work from coding agents on purpose, not by luck.",
           "Clear goals, the right context, small steps, limits on what may be touched.",
@@ -154,27 +160,34 @@ STAGES = [
           ideas=["context", "context_engineering", "agents_md", "task_decomposition", "plan_mode", "guardrails", "hooks", "parallel_agents",
                  "worktrees", "token"],
           sources=["cc_quickstart", "cc_memory", "cc_best", "cc_permissions", "cc_hooks", "cc_worktrees", "cc_costs", "agent_wipe"],
-          game="`spec`, `agent run`, `upgrade`: the same skills, with consequences"),
+          game="`spec`, `agent run`, `upgrade`: the same skills, with consequences",
+          yours="agents that know SPEC.md, can't touch your secrets, and build two pages at once"),
     Stage(4, "Trusting the work", "A vault with two keys: the one who does the work is not the one who checks it.",
           "Know that work is right without redoing it.", "Evidence over claims: diffs, tests, automatic checks.",
-          "a test runner, GitHub Actions, security review", game="`review`, tests.log, `upgrade tests`, `upgrade ci`"),
+          "a test runner, GitHub Actions, security review", game="`review`, tests.log, `upgrade tests`, `upgrade ci`",
+          yours="tests for the four cases of 'What opens': no letter may open too early, and none may stay shut by mistake"),
     Stage(5, "The product", "A restaurant: dining room (page), waiter (API), kitchen (server), pantry (database).",
           "Understand every part of a small web product, so you can direct the building of it.",
-          "Request and response; one source of truth for data; never trust input.", "HTTP and curl, SQL and Postgres (Supabase)"),
+          "Request and response; one source of truth for data; never trust input.", "HTTP and curl, SQL and Postgres (Supabase)",
+          yours="exams, days and letters in a database; a sealed letter never leaves the server"),
     Stage(6, "Going live", "A theatre: you rehearse on a stage before the audience comes in.",
           "Put it on the internet, and take a bad version back in a minute.",
-          "Test and live are separate; secrets are not code; every release can be undone.", "Vercel, environment variables, a domain"),
+          "Test and live are separate; secrets are not code; every release can be undone.", "Vercel, environment variables, a domain",
+          yours="the planner on its own address, for you and the first students"),
     Stage(7, "Money and customers", "A shop till: it must be right every time, also when the queue is long.",
           "Take payments, send email, and see what people do.",
           "Machines send messages twice or late: plan for it. Collect only the data you need.",
-          "Stripe (test mode first), webhooks, a mail service, analytics", game="`price`, `growth`, `metrics`"),
+          "Stripe (test mode first), webhooks, a mail service, analytics", game="`price`, `growth`, `metrics`",
+          yours="find out what students would pay for, and let friends lock in a letter for you"),
     Stage(8, "Keeping it alive", "A ship's watch: someone, or something, is always awake.",
           "Find out before your customers do, and recover.", "A backup you never restored is a hope, not a backup.",
-          "logs, error tracking, alerts, tested backups, spending limits", game="incidents, `fix`"),
+          "logs, error tracking, alerts, tested backups, spending limits", game="incidents, `fix`",
+          yours="backups you have really restored: nobody may ever lose a letter"),
     Stage(9, "Autopilot", "A pilot: the plane flies itself, and you still decide where to land.",
           "Let routine work run by itself, with you at the points that matter.",
           "Automate what you understand; keep a human where it can't be undone.",
-          "scripts, schedules, unattended agents, approval steps"),
+          "scripts, schedules, unattended agents, approval steps",
+          yours="the daily reminder and the comeback plan start by themselves"),
 ]
 MISSIONS = {m.id: m for st in STAGES for m in st.missions}
 

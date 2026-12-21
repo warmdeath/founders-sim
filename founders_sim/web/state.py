@@ -157,7 +157,7 @@ def course(s) -> dict:
     from ..learn.sources import SOURCES
     p, nxt = s.profile, roadmap.next_mission(s.profile)
     return {"next": nxt.id if nxt else "", "stages": [
-        {"n": st.n, "title": st.title, "picture": st.picture, "goal": st.goal, "lasts": st.lasts, "tools": st.tools, "game": st.game,
+        {"n": st.n, "title": st.title, "picture": st.picture, "goal": st.goal, "lasts": st.lasts, "tools": st.tools, "game": st.game, "yours": st.yours,
          "state": st.state, "progress": roadmap.progress(p, st),
          "lessons": [{"id": x, "title": LESSONS[x].title, "try": LESSONS[x].try_it, "status": p.bash_status(x)} for x in st.lessons],
          "drills": [{"id": d, "title": BY_ID[d].title, "done": bool(p.mechanics.get("challenge_" + d)),

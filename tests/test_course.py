@@ -33,6 +33,7 @@ def test_course_data_is_complete():
         assert all(BY_ID[d].setup for d in st.drills) and all(x in SOURCES for x in st.sources)
         assert st.picture and st.goal and st.lasts and st.state in ("ready", "sim only", "planned")
         assert all(x in TERMS for x in st.ideas) and [m.id for m in st.missions] == [f"{st.n}.{i}" for i in range(1, len(st.missions) + 1)]
+    assert "sealed letter" in roadmap.SPEC_TEXT and all(st.yours for st in roadmap.STAGES[1:])
     assert set(gitcmd.LESSON_OF.values()) | {"git_conflict"} == {x for x in LESSONS if x.startswith("git_")}
 
 

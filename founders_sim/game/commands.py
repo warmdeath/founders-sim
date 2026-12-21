@@ -217,7 +217,7 @@ def course_stage(ctx: Ctx, s: Session, st) -> int:
     from ..learn.sources import SOURCES
     p = s.profile
     ctx.line(f"Stage {st.n}: {st.title}\n")
-    for label, text in (("Picture", st.picture), ("Goal", st.goal), ("Lasts", st.lasts), ("Tools now", st.tools), ("In game", st.game)):
+    for label, text in (("Picture", st.picture), ("Goal", st.goal), ("Lasts", st.lasts), ("Tools now", st.tools), ("In game", st.game), ("Yours", st.yours)):
         if text:
             _para(ctx, label, text)
     if st.state == "planned":
