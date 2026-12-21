@@ -16,9 +16,9 @@ from .state import Game, Email
 
 
 def money(amount: float) -> str:
-    """12345.6 -> '$12,346' ; -500 -> '-$500'"""
+    """12345.6 -> '€12,346' ; -500 -> '-€500'"""
     sign = "-" if amount < 0 else ""
-    return f"{sign}${abs(amount):,.0f}"
+    return f"{sign}€{abs(amount):,.0f}"
 
 
 def slug(text: str) -> str:

@@ -260,6 +260,8 @@ def describe_termsheet(g, ts: TermSheet) -> str:
     if ts.kind == "safe":
         pct = ts.amount / ts.cap * 100
         lines += [f"Instrument:        SAFE (simple agreement for future equity)",
+                  f"                   (for an Italian SRL this is written as an 'Italian SAFE': an advance toward a",
+                  f"                   future capital increase, or a convertible SFP - see `nb italian_safe`)",
                   f"Investment:        {money(ts.amount)}",
                   f"Valuation cap:     {money(ts.cap)}",
                   f"Discount:          {ts.discount * 100:.0f}%",
@@ -381,7 +383,7 @@ def accept(s: Session, ts: TermSheet) -> None:
         s.good(f"Signed. {money(ts.amount)} from {inv.name} is in the bank (cash: {money(g.cash)}).")
         s.note(f"No shares issued yet: you still show {before * 100:.1f}% - but this SAFE will convert at your next "
                f"priced round into roughly {ts.amount / ts.cap * 100:.1f}%.")
-        s.learn("safe", "valuation_cap", "discount")
+        s.learn("safe", "valuation_cap", "discount", "italian_safe")
         s.credit("safe")
         s.profile.did("raised_safe")
         if inv.kind == "accelerator":
@@ -561,7 +563,7 @@ def describe_loan(offer: LoanOffer) -> str:
             lines += [f"Interest-only for the first 6 months, then amortizing.",
                       f"Warrants:    {offer.warrants * 100:.2f}% of the company (a little dilution inside the loan)"]
         if offer.kind == "term":
-            lines += ["Covenant:    keep at least $3,000 in the bank at all times (penalty if breached)"]
+            lines += ["Covenant:    keep at least €3,000 in the bank at all times (penalty if breached)"]
         lines += [f"Personal guarantee: {'YES - you personally owe this if the company fails' if offer.guarantee else 'no'}"]
     secured = {"startup": "nothing of the company's (it has no assets to pledge) - hence the personal guarantee",
                "term": "the company's receivables (money customers owe you) and other assets",

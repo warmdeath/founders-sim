@@ -253,7 +253,7 @@ def start_run(s: Session, spec_path: str, agents: int, model: str) -> AgentRun |
         conflict = (agents - 1) * (0.9 if tasks < agents else 0.35) * (0.3 if g.has("subagents") else 1.0)
         for _ in range(int(conflict) + (1 if g.rng.random() < conflict - int(conflict) else 0)):
             bugs.append(Bug("conflict", g.rng.choice(BUG_TEXTS["conflict"]), g.rng.random() < visible_chance))
-        s.learn("parallel_agents")
+        s.learn("parallel_agents", "worktrees")
         if any(b.kind == "conflict" for b in bugs):
             g.bump("conflicts")
     h_chance = halluc * (1.5 if not info["context"] else 0.8) * (0.7 if g.has("memory") else 1) \
@@ -313,6 +313,8 @@ def review_run(s: Session, run: AgentRun, deep: bool) -> list[Bug] | None:
     g.bump("reviews")
     files.write_run_review(s, run, found)
     s.learn("code_review")
+    if any(b.kind == "security" for b in found):
+        s.learn("ai_code_security")
     if any(b.kind == "hallucination" for b in found):
         s.learn("hallucination")
         s.credit("hallucination")

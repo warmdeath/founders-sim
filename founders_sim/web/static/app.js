@@ -16,7 +16,7 @@ const ui = {
 /* ------------------------------------------------------------------ helpers */
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const money = (n) => (n < 0 ? "-$" : "$") + Math.abs(Math.round(n)).toLocaleString("en-US");
+const money = (n) => (n < 0 ? "-€" : "€") + Math.abs(Math.round(n)).toLocaleString("en-US");
 const pct = (x, d = 1) => (x * 100).toFixed(d) + "%";
 const shq = (s) => (/^[\w./~-]+$/.test(s) ? s : "'" + String(s).replace(/'/g, "'\\''") + "'");
 
@@ -334,7 +334,7 @@ function renderSpecEditor(s) {
     <div class="row"><label>Agents <select id="in-agents">${[1, 2, 3, 4, 5, 6].map((n) => `<option>${n}</option>`).join("")}</select></label>
       <label>Model <select id="in-model"><option ${model === "fast" ? "selected" : ""}>fast</option><option ${model === "smart" ? "selected" : ""}>smart</option></select></label>
       <button class="primary" data-cmdtpl="agent run ${esc(f.spec)} --agents {in-agents} --model {in-model}" ${waiting ? "disabled title='review or merge the waiting run first'" : ""}>Run agents</button></div>
-    <p class="small muted">fast: $${s.models.fast.cost_per_point}/work point, up to ${s.models.fast.points_per_agent} points per agent · smart: $${s.models.smart.cost_per_point}/point, up to ${s.models.smart.points_per_agent}, fewer bugs. More agents than tasks in the spec = conflicts.</p></div>`;
+    <p class="small muted">fast: €${s.models.fast.cost_per_point}/work point, up to ${s.models.fast.points_per_agent} points per agent · smart: €${s.models.smart.cost_per_point}/point, up to ${s.models.smart.points_per_agent}, fewer bugs. More agents than tasks in the spec = conflicts.</p></div>`;
 }
 
 function renderRun(r) {

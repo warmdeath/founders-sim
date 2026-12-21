@@ -455,7 +455,7 @@ def test_remaining_commands_smoke():
               "cat customers/market.md", "cat finance/pnl.txt", "tree -L 1", "rest", "fix", "refactor", "man pitch",
               "pitch --help", "help agent", "next", "metrics", "tutor")
     assert "Traceback" not in out
-    assert "Nora Hale" in out and "If Focusly were sold for $3,000,000" in out
+    assert "Nora Hale" in out and "If Focusly were sold for €3,000,000" in out
     assert g.hires["adv_nora"].active and not g.hires["eng_sara"].active
     assert "tam" in g.notebook and "income_statement" in g.notebook
     ts = TermSheet("ts_n", "vc_seedline", "priced", 500_000, pre_money=3_000_000, pool_pct=0.15, participating=True,
@@ -520,5 +520,5 @@ def test_business_buyers_ask_questions_from_the_deal():
     g.deals["galli"] = Deal("galli", "Galli & Partners", "mid", 1400, "", 1, 1, "open", 0, 1)
     g.week = 5
     out = run(s, "sales galli")
-    assert "annual contract value" in out and "$16,800" in out          # wrong answer shows the right one
+    assert "annual contract value" in out and "€16,800" in out          # wrong answer shows the right one
     assert s.profile.terms["acv"]["bad"] == 1

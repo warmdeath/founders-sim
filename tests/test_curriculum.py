@@ -78,7 +78,7 @@ def test_profile_survives_save_and_load():
 
 
 def test_quiz_number_parsing_and_grading():
-    assert quiz.parse_number("$12.5k") == 12500
+    assert quiz.parse_number("€12.5k") == 12500
     assert quiz.parse_number("8%") == 8
     assert quiz.parse_number("1.2m") == 1_200_000
     assert quiz.parse_number("7 months") == 7
@@ -110,8 +110,9 @@ def test_every_term_has_a_situation_that_unlocks_it():
     import glob
     import re
     from founders_sim.learn.situations import SITUATIONS
+    data_files = ("terms.py", "research.py", "sources.py")      # these mention every term; they unlock none
     source = "".join(open(f).read() for f in glob.glob("founders_sim/**/*.py", recursive=True)
-                     if not f.endswith("terms.py"))
+                     if not f.endswith(data_files))
     reachable = set(SITUATIONS) & set(TERMS)
     reachable |= {word for word in re.findall(r'"([a-z_]+)"', source) if word in TERMS}
     grew = True
@@ -153,7 +154,8 @@ def test_deeper_notes_appear_in_the_notebook_file():
     s = make_session()
     s.learn("churn")
     out = run(s, "cat notebook/*churn.md", "nb churn")
-    assert "GO DEEPER" in out and "enterprise SaaS" in out
+    assert "GO DEEPER" in out and "enterprise" in out
+    assert "SOURCES (checked" in out and "https://" in out
 
 
 def test_number_questions_are_really_number_questions():
@@ -165,4 +167,4 @@ def test_number_questions_are_really_number_questions():
     out = run(s)  # noqa: F841
     s.io.answers = ["no idea"]
     quiz.ask(s, quiz.calc_questions(s)[0])
-    assert "The answer: $" in s.io.output()
+    assert "The answer: €" in s.io.output()

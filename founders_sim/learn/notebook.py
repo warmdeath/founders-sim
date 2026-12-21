@@ -38,8 +38,18 @@ def term_text(s, term: Term) -> str:
             f"WHAT IT IS\n{term.definition}\n\n"
             f"WHY IT MATTERS\n{term.why}\n\n"
             f"IN YOUR COMPANY (week {s.game.week})\n{example_for(s, term)}\n\n"
-            + (f"GO DEEPER\n{term.deeper}\n\n" if term.deeper else "") +
+            + (f"GO DEEPER\n{term.deeper}\n\n" if term.deeper else "")
+            + sources_text(term) +
             f"RELATED: {related or '-'}\n")
+
+
+def sources_text(term: Term) -> str:
+    """'SOURCES (checked ...)' block for researched entries."""
+    if not term.sources:
+        return ""
+    from .sources import SOURCES
+    lines = [f"  - {SOURCES[i].title} [{SOURCES[i].kind}]\n    {SOURCES[i].url}" for i in term.sources]
+    return f"SOURCES (checked {term.checked})\n" + "\n".join(lines) + "\n\n"
 
 
 def lesson_text(lesson: Lesson) -> str:

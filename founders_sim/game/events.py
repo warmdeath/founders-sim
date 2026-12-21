@@ -102,10 +102,10 @@ def surprise_bill(s):
     g = s.game
     g.cash -= 900
     s.mail("Studio Commercialista", "Invoice: annual filings and taxes",
-           "Please find our invoice for $900: company filings, bookkeeping and tax prepayments.\n"
+           "Please find our invoice for €900: company filings, bookkeeping and tax prepayments.\n"
            "(Companies have fixed costs that don't care about your revenue.)\n")
     s.learn("fixed_variable_costs")
-    return "An accountant's bill for $900 arrived and was paid. Fixed costs don't wait for revenue."
+    return "An accountant's bill for €900 arrived and was paid. Fixed costs don't wait for revenue."
 
 
 def viral_post(s):
@@ -176,9 +176,9 @@ def inbound_lead(s):
 def cloud_credits(s):
     g = s.game
     g.cash += 1500
-    s.mail("CloudCore for Startups", "You've been granted $1,500 in credits",
+    s.mail("CloudCore for Startups", "You've been granted €1,500 in credits",
            "Welcome to our startup program. (Booked as cash for simplicity.) This is non-dilutive: no equity given up.\n")
-    return "[good]Startup program:[/good] $1,500 in credits granted - non-dilutive money."
+    return "[good]Startup program:[/good] €1,500 in credits granted - non-dilutive money."
 
 
 def acquirer_knocks(s):
@@ -201,9 +201,9 @@ def customer_ultimatum(s):
 def custom_work(s):
     g = s.game
     s.mail("a prospect", "Paid custom project?",
-           "We'd pay $4,000 for a custom one-off integration only we need. Two weeks of your time.\n\n"
+           "We'd pay €4,000 for a custom one-off integration only we need. Two weeks of your time.\n\n"
            "Answer with: reply <this email>\n", kind="decision", ref="custom_work")
-    return "[warn]A prospect offers $4,000 for custom one-off work[/warn] - decide in your inbox (`reply`)."
+    return "[warn]A prospect offers €4,000 for custom one-off work[/warn] - decide in your inbox (`reply`)."
 
 
 EVENTS = [
@@ -363,7 +363,7 @@ def open_new_segment(s: Session) -> list[str]:
 FOCUS_BRIEFS = {
     "validation": "Interview at least five people before `idea pick`, and follow the evidence shown by `idea`.",
     "agents": "Build a real agent workflow this time: `upgrade` lists the steps. Get to `tests`, then `subagents` and "
-              "`evals`, and try `agent run <spec> --agents 3`. I've sent $300 of compute credits to get you started.",
+              "`evals`, and try `agent run <spec> --agents 3`. I've sent €300 of compute credits to get you started.",
     "fundraising": "Try to close a priced round: `network` to meet VCs, `deck`, then `pitch`. Two competing term sheets "
                    "give you leverage in `ts negotiate`. I've warmed up the investors I know for you.",
     "b2b": "Work the B2B pipeline: `outbound`, then `sales <deal>` stage by stage. Mid-size and enterprise deals need "
@@ -440,13 +440,13 @@ def reply(s: Session, email) -> bool:
                 deal.status = "lost"
                 s.bad("They don't trust the product enough to commit for a year. They leave.")
     elif email.ref == "custom_work":
-        pick = s.io.choose("\n$4,000 for two weeks of custom work only they need:",
+        pick = s.io.choose("\n€4,000 for two weeks of custom work only they need:",
                            ["Take the money", "Politely decline and stay focused"])
         if pick == 0:
             g.cash += 4000
             g.flags["firefight"] = g.flag("firefight") + 20
             g.debt = min(100, g.debt + 8)
-            s.say("[warn]$4,000 banked.[/warn] It costs you 20 hours next week and leaves one-off code behind (debt +8). "
+            s.say("[warn]€4,000 banked.[/warn] It costs you 20 hours next week and leaves one-off code behind (debt +8). "
                   "Services money is real money - and it is how product startups quietly become agencies.")
         else:
             g.reputation = min(100, g.reputation + 1)

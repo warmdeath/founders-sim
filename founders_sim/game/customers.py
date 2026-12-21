@@ -211,7 +211,7 @@ def growth_report(g) -> list[str]:
     lines.append("WHERE NEW CUSTOMERS COME FROM (expected per week at today's settings)")
     lines.append(f"  organic (reputation {g.reputation:.0f}, content audience {g.audience:.0f})   {src['organic']:6.1f}")
     lines.append(f"  word of mouth (existing customers telling others)   {src['word_of_mouth']:6.1f}")
-    paid = f"${g.ad_budget:,.0f}/week at about ${engine.paid_cac(g):,.0f} per customer" if g.ad_budget else "ads are off"
+    paid = f"€{g.ad_budget:,.0f}/week at about €{engine.paid_cac(g):,.0f} per customer" if g.ad_budget else "ads are off"
     lines.append(f"  paid ads ({paid})   {src['paid']:6.1f}")
     ratio = g.price / max(engine.wtp_now(g), 0.01)
     if ratio > 1.25:

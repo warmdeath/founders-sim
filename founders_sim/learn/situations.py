@@ -28,6 +28,29 @@ def _live(g) -> bool:
 # term -> condition(game, metrics)
 SITUATIONS = {
     "founder": lambda g, m: g.week >= 2,
+    # Italy & EU: the paperwork arrives with the first customers
+    "partita_iva": lambda g, m: _live(g) or g.week >= 4,
+    "srl": lambda g, m: m["customers"] >= 3 or g.flag("pitches") >= 1 or g.week >= 8,
+    "startup_innovativa": lambda g, m: "srl" in g.notebook and g.idea >= 0,
+    "iva_vat": lambda g, m: m["mrr"] > 0,
+    "e_invoicing": lambda g, m: m["customers"] >= 5 or m["contract_mrr"] > 0,
+    "gdpr": lambda g, m: m["customers"] >= 1,
+    "eu_ai_act": lambda g, m: any(f.kind == "ai" and f.known for f in g.features.values()) or g.week >= 14,
+    "investor_tax_incentive": lambda g, m: g.flag("pitches") >= 1 and "startup_innovativa" in g.notebook,
+    "non_dilutive": lambda g, m: "startup_innovativa" in g.notebook and (m["runway"] < 9 or g.week >= 12),
+    "corporate_tax": lambda g, m: g.profitable_weeks >= 1 or m["mrr"] >= 2000,
+    "social_contributions": lambda g, m: "corporate_tax" in g.notebook or g.week >= 16,
+    # agentic AI practice
+    "context_engineering": lambda g, m: g.flag("runs") >= 3 or g.has("memory"),
+    "spec_driven": lambda g, m: g.flag("best_spec") >= 75,
+    "skills": lambda g, m: len(g.upgrades) >= 2,
+    "hooks": lambda g, m: g.has("tests") or g.has("ci") or g.has("sandbox"),
+    "ai_productivity": lambda g, m: g.flag("runs") >= 5,
+    "ai_code_security": lambda g, m: g.flag("bugs_shipped") >= 2 or g.flag("runs") >= 8,
+    "worktrees": lambda g, m: g.flag("conflicts") >= 1,
+    # growth
+    "free_trial": lambda g, m: _live(g) and (g.flag("launches") >= 1 or g.ad_budget > 0 or m["customers"] >= 15),
+    "benchmark": lambda g, m: "kpi" in g.notebook and m["customers"] >= 10,
     "friends_family": lambda g, m: g.week >= 3,
     "bootstrapping": lambda g, m: g.week >= 5 and g.total_raised == 0,
     "ramen_profitable": lambda g, m: m["mrr"] > 0 and m["revenue_month"] >= 0.5 * m["costs_month"],

@@ -134,9 +134,9 @@ def metrics_rows(g) -> list[tuple[str, str, str]]:
         ("Paying customers", f"{m['customers']:.0f}", f"of {sc.som[0]:,} obtainable (SOM)"),
         ("New / churned last week", f"+{g.last_new:.0f} / -{g.last_churned:.0f}", ""),
         ("Churn (monthly)", pct(m["churn"]), "share of customers leaving per month"),
-        ("ARPU", f"${m['arpu']:.2f}", "revenue per customer per month"),
+        ("ARPU", f"€{m['arpu']:.2f}", "revenue per customer per month"),
         ("Gross margin", pct(m["margin"]), "(revenue - COGS) / revenue"),
-        ("COGS per customer", f"${m['cogs_pc']:.2f}", "monthly cost to serve one customer"),
+        ("COGS per customer", f"€{m['cogs_pc']:.2f}", "monthly cost to serve one customer"),
         ("CAC", money(m["cac"]) if m["cac"] else "n/a", "marketing spend / new customers (4 weeks)"),
         ("LTV", money(m["ltv"]), "ARPU x margin / churn"),
         ("LTV:CAC", f"{m['ltv_cac']:.1f}" if m["cac"] else "n/a", "3+ is healthy, below 1 loses money"),
@@ -327,7 +327,7 @@ def cmd_sales(ctx: Ctx):
         s.say("No deals yet. `outbound` (5h) goes looking for business customers.")
         return 0
     table = Table(title="Sales pipeline", title_justify="left", box=None, padding=(0, 2))
-    for col in ("deal", "company", "size", "$/month", "stage", "status"):
+    for col in ("deal", "company", "size", "€/month", "stage", "status"):
         table.add_column(col)
     for d in g.deals.values():
         style = {"won": "green", "lost": "dim"}.get(d.status, "")
@@ -474,7 +474,7 @@ def cmd_agent(ctx: Ctx):
         return 0
     if sub == "models":
         for name, (cost, cap, bugs, hall) in agents.MODELS.items():
-            ctx.line(f"{name:<6} ${cost} per work point   up to {cap} points per agent per run   "
+            ctx.line(f"{name:<6} €{cost} per work point   up to {cap} points per agent per run   "
                      f"{bugs} bugs per 10 points   hallucination risk {hall * 100:.0f}%")
         ctx.line("Feature sizes (work points) are in product/roadmap.md. A good spec raises what a run gets done.")
         learn_some(s, ["model_tier", "compute_budget"], 1)
@@ -876,12 +876,12 @@ GAME_MAN = {
                "catches most hidden bugs and hallucinations. Found problems are fixed."),
     "merge": ("merge - ship an agent run to customers", "merge [<run>]",
               "Without a run name, merges the run that is waiting. Adds the run's work to the product. Undiscovered bugs go live with it and become incidents and churn."),
-    "fix": ("fix - bug-fixing sweep", "fix", "4 hours + $60 compute. Removes most known production bugs."),
-    "refactor": ("refactor - pay down technical debt", "refactor", "6 hours + $140 compute. Risky without tests."),
+    "fix": ("fix - bug-fixing sweep", "fix", "4 hours + €60 compute. Removes most known production bugs."),
+    "refactor": ("refactor - pay down technical debt", "refactor", "6 hours + €140 compute. Risky without tests."),
     "upgrade": ("upgrade - improve your agent workflow", "upgrade [name]",
                 "Lists (no argument) or installs a workflow upgrade: planning, memory, sandbox, tests, ci, reviewer, subagents, evals."),
     "deck": ("deck - build your pitch deck", "deck", "4 hours. Writes investors/deck.md from the evidence you really have."),
-    "network": ("network - meet investors", "network", "6 hours + $60. Finds new investors and warm introductions."),
+    "network": ("network - meet investors", "network", "6 hours + €60. Finds new investors and warm introductions."),
     "pitch": ("pitch - pitch an investor", "pitch investors/<name>.txt",
               "5 hours. Needs a deck. The investor asks questions about your numbers and about concepts - "
               "you cannot look anything up during the meeting. Outcome: term sheet, 'keep me posted', or a pass."),

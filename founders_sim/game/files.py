@@ -148,9 +148,9 @@ def write_note(s: Session, lead, discovered) -> None:
             lines.append(f"- On pricing: \"The platform keeping about {lead.wtp:g}% of each lesson would be fair - "
                          "more than that and we'd arrange it between ourselves.\"")
         elif sc.model == "usage":
-            lines.append(f"- On pricing: \"For our volume I'd expect a bill of around ${lead.wtp:g} a month - if it really worked.\"")
+            lines.append(f"- On pricing: \"For our volume I'd expect a bill of around €{lead.wtp:g} a month - if it really worked.\"")
         else:
-            lines.append(f"- On pricing: \"I'd pay around ${lead.wtp:g} a month if it really worked.\"")
+            lines.append(f"- On pricing: \"I'd pay around €{lead.wtp:g} a month if it really worked.\"")
         lines.append("- Already pays for something similar or loses real money/time to the problem.")
     else:
         lines.append("- Didn't want to name a number. Not a buyer yet - or you asked too early.")
