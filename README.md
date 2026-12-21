@@ -264,6 +264,32 @@ Show your learner profile (curriculum progress across all runs).
 Your profile, save file and command history live in `~/.founders_sim/` on your real disk — the only real
 files the game writes.
 
+## Playing in your browser
+
+Prefer windows, buttons and charts? The same game runs as a web app on your own computer:
+
+```bash
+python3 -m founders_sim --web
+```
+
+It opens `http://localhost:8765` in your browser (on WSL it asks Windows to open it). Leave the terminal
+window running while you play; press `Ctrl+C` there to stop - the game is saved.
+
+The app has the same company in four workspaces:
+
+| Tab | What's there |
+|---|---|
+| **Company** | dashboard and charts, the three ways to win, customers and pricing, the sales pipeline, investors, term sheets, cap table, loans, team, inbox |
+| **Agents** | the roadmap, a spec editor with `spec check`, running agents, their reports and test logs, review and merge, workflow upgrades |
+| **Terminal** | the real simulated shell over the same company folder |
+| **Learn** | the tutor, practice quiz, shell challenges, the Founder's Notebook and the whole curriculum map |
+
+Every button runs a real shell command, and the app shows you which one ("You ran `interview maria`"),
+so the terminal keeps teaching you while you click. Terminal and web share one save: you can switch
+between `python3 -m founders_sim` and `--web` whenever you like, and git sync works the same way.
+
+`--port 9000` picks another port; `--no-browser` skips opening the browser.
+
 ## Playing on two computers (desktop and laptop)
 
 Your save and your learner profile live in `~/.founders_sim/`. The game can keep that folder in sync

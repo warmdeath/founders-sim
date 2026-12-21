@@ -61,6 +61,9 @@ def build_shell(s: Session, state: dict | None = None) -> Shell:
         sh.exit_requested = True
 
     def cmd_dash(ctx):
+        if getattr(s.io, "web", False):
+            ctx.line("In the web app the dashboard is the Company tab. (`metrics` prints the numbers here.)")
+            return 0
         if not s.io.interactive or not sys.stdout.isatty():
             ctx.line("dash needs a real terminal. Use `metrics` instead.")
             return 1
@@ -221,10 +224,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, help="random seed (for reproducible runs)")
     parser.add_argument("--profile", action="store_true", help="show your learner profile and exit")
     parser.add_argument("--reset-profile", action="store_true", help="forget everything you've learned (asks first)")
+    parser.add_argument("--web", action="store_true", help="play in your browser instead of the terminal")
+    parser.add_argument("--port", type=int, default=8765, help="port for --web (default 8765)")
+    parser.add_argument("--no-browser", action="store_true", help="with --web: don't open the browser automatically")
     parser.add_argument("--sync-setup", metavar="REPO_URL",
                         help="sync your save between computers through a private git repo (see README)")
     args = parser.parse_args(argv)
     io = TerminalIO()
+    if args.web:
+        from .web.server import serve
+        return serve(args.port, open_page=not args.no_browser)
     if args.sync_setup:
         return sync.setup(io, args.sync_setup)
     sync.pull(io)                         # get the save from your other computer before loading anything

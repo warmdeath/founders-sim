@@ -13,10 +13,13 @@ second.** The player controls everything through a simulated bash shell over a v
 Non-negotiables from the spec:
 
 - The shell is the interface. No numbered menus as the main UI (arrow-key lists only for dialogue choices).
+  The web UI (`--web`) is a second front end over the same engine: every button sends a real shell
+  command line and the UI shows it, so the shell stays the source of truth. Never add game logic in JS.
 - Implemented bash commands must match real bash: syntax, flags, error text.
 - Sandboxed: commands touch only the virtual filesystem. The only real files are in `~/.founders_sim/`
   (profile, save, history), overridable with `FOUNDERS_SIM_HOME`. The one real program the game runs is
-  `git`, from `sync.py`, only inside that folder and only if the player set up sync.
+  `git`, from `sync.py`, only inside that folder and only if the player set up sync. `--web` serves on
+  127.0.0.1 only and (on WSL) runs `explorer.exe <url>` to open the page.
 - Every mechanic teaches its real-world concept the first time it appears and stores it in the Notebook.
   Never a wall of definitions (max two concept panels per command; the rest become one-line notes).
 - Concepts must be accurate; simplifications are stated (in code comments and `REVIEW.md`).
@@ -28,7 +31,8 @@ Non-negotiables from the spec:
 pip install -r requirements.txt
 python3 -m founders_sim            # play (continues a save)
 python3 -m founders_sim --new --seed 3
-python3 -m pytest                  # 74 tests, about 3 seconds
+python3 -m pytest                  # 82 tests, about 3.5 seconds
+python3 -m founders_sim --web      # browser UI on http://localhost:8765
 ```
 
 Non-interactive smoke test (commands on stdin, no TTY needed):
@@ -70,8 +74,14 @@ founders_sim/
     files.py          mirrors game state into files in the virtual filesystem
     commands.py       the game commands and their man pages
     debrief.py        endings, debrief, planning the next run
+  web/
+    server.py         stdlib HTTP server + JSON API; localhost only, POSTs need header X-Founders: 1
+    runner.py         WebIO (rich -> HTML) and Runner: runs each command in a worker thread that pauses
+                      when the game asks a question, so the browser can answer it in a second request
+    state.py          snapshot(): the whole game state as JSON for the UI (no rules computed in JS)
+    static/           index.html, style.css, app.js - vanilla JS, no build step
   ui/
-    io.py             IO abstraction: TerminalIO (real) and ScriptedIO (tests)
+    io.py             IO abstraction: TerminalIO (real), ScriptedIO (tests), WebIO is in web/runner.py
     choices.py        arrow-key selection list
     dashboard.py      Textual full-screen dashboard (`dash`)
 tests/
@@ -111,6 +121,10 @@ for files just read, and advances tutorial missions.
 - Win targets come from `engine.win_targets()` - use it rather than recomputing from scenario fields.
 - Concept panels go through `Session.show_later()` and are flushed after the command's output.
 - Code should stay readable for a beginner: short functions, docstrings that explain the *concept*.
+- Web UI: new game features need (1) the command in `commands.py` as usual, (2) the data in
+  `web/state.py::snapshot`, (3) a button in `static/app.js` that sends the command (`btn(label, cmd)` or
+  `data-cmdtpl` for inputs). Questions (`io.choose/ask/edit`) work in the browser automatically.
+  Check the UI with Playwright (`require('playwright')` works in node); look at screenshots, not only errors.
 - Sync: anything that writes the save (`save`, `quit`, end of run) should be followed by `sync.push()`.
   Sync must never crash or block the game: git errors become one warning line (30 s timeout,
   `GIT_TERMINAL_PROMPT=0`). Tests in `tests/test_sync.py` use a local bare repo as the remote.
