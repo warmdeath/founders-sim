@@ -13,6 +13,8 @@ from rich.text import Text
 
 from ..learn.terms import TERMS, TIERS, ORDER
 from ..learn.profile import Profile
+from ..learn.subjects import SUBJECTS
+from ..learn import notebook
 from .scenarios import scenario_of, SCENARIOS
 from .session import Session, money
 from . import engine
@@ -238,8 +240,9 @@ def finish_run(s: Session) -> None:
     struggling = p.struggling()[:8]
     if struggling:
         body.append("Still shaky (answered wrong): " + ", ".join(TERMS[t].name for t in struggling) + "\n", style="yellow")
-    body.append(f"\nCurriculum: {counts['mastered']}/{counts['terms']} terms mastered, {counts['practiced']} practiced, "
-                f"{counts['seen']} only seen.  Shell: {counts['bash_mastered']}/{counts['bash']} skills mastered.\n")
+    body.append(f"\nVocabulary: {counts['mastered']}/{counts['terms']} terms mastered, {counts['practiced']} practiced, "
+                f"{counts['seen']} only seen.\nYour three subjects, over all runs:\n")
+    body.append_text(notebook.subject_bars(p))
     io.print(Panel(body, title="What you learned", border_style="cyan", title_align="left"))
     body = Text()
     body.append(f"Run {g.run_number + 1} will be harder: less starting cash, tougher investors, more market shocks, fewer hints.\n")
@@ -247,6 +250,10 @@ def finish_run(s: Session) -> None:
         body.append("It will steer you toward things you haven't done yet:\n")
         for topic in focus:
             body.append(f"  • {TOPICS[topic][0]}\n", style="bold")
+    weakest = SUBJECTS[p.weakest_subject()]
+    body.append("Least mastered subject: ")
+    body.append(weakest.label, style=f"bold {weakest.style}")
+    body.append(f" ({weakest.about}).\n")
     tier = weakest_tier(p)
     body.append(f"Weakest curriculum stage: {tier} - {TIERS[tier]}.\n")
     body.append(f"Suggested scenario: {SCENARIOS[scenario].company} - {SCENARIOS[scenario].tagline}.\n")

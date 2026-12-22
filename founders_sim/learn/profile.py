@@ -13,6 +13,7 @@ from pathlib import Path
 
 from .terms import TERMS, ORDER
 from .bash_lessons import LESSONS
+from .subjects import SUBJECTS, of_term
 
 
 def data_dir() -> Path:
@@ -30,6 +31,7 @@ class Profile:
     scenarios: dict[str, int] = field(default_factory=dict)  # scenario id -> times played
     endings: list[dict] = field(default_factory=list)
     next_focus: list[str] = field(default_factory=list)
+    course: list[str] = field(default_factory=list)       # real-life missions done (see roadmap.py)
 
     # ------------------------------------------------------------ terms
     def _term(self, term: str) -> dict:
@@ -77,7 +79,23 @@ class Profile:
         return {"terms": len(TERMS), "mastered": statuses.count("mastered"),
                 "practiced": statuses.count("practiced"), "seen": statuses.count("seen"),
                 "bash": len(LESSONS), "bash_mastered": bash.count("mastered"),
-                "bash_practiced": bash.count("practiced")}
+                "bash_practiced": bash.count("practiced"), "subjects": self.by_subject()}
+
+    def by_subject(self) -> dict[str, dict]:
+        """Progress in each of the three subjects: {"agents": {"mastered": 4, "total": 41}, ...}"""
+        out = {}
+        for subject in SUBJECTS:
+            if subject == "terminal":
+                statuses = [self.bash_status(b) for b in LESSONS]
+            else:
+                statuses = [self.term_status(t.id) for t in TERMS.values() if of_term(t) == subject]
+            out[subject] = {"mastered": statuses.count("mastered"), "total": len(statuses)}
+        return out
+
+    def weakest_subject(self) -> str:
+        """The subject with the smallest mastered share - what to practise next."""
+        progress = self.by_subject()
+        return min(progress, key=lambda x: progress[x]["mastered"] / progress[x]["total"])
 
     def did(self, mechanic: str) -> None:
         self.mechanics[mechanic] = self.mechanics.get(mechanic, 0) + 1

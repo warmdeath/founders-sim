@@ -1155,6 +1155,11 @@ BUILTINS = {"cd", "pwd", "echo", "export", "unset", "alias", "unalias", "history
             "source", ".", "type", "test", "[", "true", "false", "help", "printf"}
 
 
+def _program_path(cmd, name: str) -> str:
+    """Game commands live in their own folder, so `which` shows they are not part of Linux."""
+    return f"{'/usr/bin' if cmd.kind == 'bash' else '/opt/founders-sim/bin'}/{name}"
+
+
 def cmd_which(ctx: Ctx):
     code = 0
     for name in ctx.args:
@@ -1168,11 +1173,11 @@ def cmd_which(ctx: Ctx):
             elif name in BUILTINS:
                 ctx.line(f"{name} is a shell builtin")
             else:
-                ctx.line(f"{name} is {'/usr/bin' if cmd.kind == 'bash' else '/usr/local/bin'}/{name}")
+                ctx.line(f"{name} is {_program_path(cmd, name)}")
         elif cmd is None or name in BUILTINS - {"echo", "pwd", "test", "[", "true", "false", "printf"}:
             code = 1
         else:
-            ctx.line(f"{'/usr/bin' if cmd.kind == 'bash' else '/usr/local/bin'}/{name}")
+            ctx.line(_program_path(cmd, name))
     return code
 
 
@@ -1256,6 +1261,15 @@ def cmd_sleep(ctx: Ctx):
 
 
 def cmd_exit(ctx: Ctx):
+    """In a script: end the script with this code (0 = all is well). At the prompt: leave the game."""
+    if ctx.args and not ctx.args[0].lstrip("-").isdigit():
+        ctx.err(f"bash: exit: {ctx.args[0]}: numeric argument required")
+        code = 2
+    else:
+        code = int(ctx.args[0]) % 256 if ctx.args else ctx.sh.last_status
+    if ctx.sh.scripts:
+        ctx.sh.leaving = code
+        return code
     ctx.sh.exit_requested = True
     return 0
 
@@ -1366,6 +1380,7 @@ def cmd_man(ctx: Ctx):
 
 
 def register_coreutils(sh: Shell) -> None:
+    from .gitcmd import cmd_git
     table = [
         ("pwd", cmd_pwd, "print the current directory"), ("cd", cmd_cd, "change directory"),
         ("ls", cmd_ls, "list directory contents"), ("tree", cmd_tree, "show a directory as a tree"),
@@ -1394,7 +1409,7 @@ def register_coreutils(sh: Shell) -> None:
         ("[", cmd_test, "check a condition"), ("bash", cmd_bash, "run a script"),
         ("sh", cmd_bash, "run a script"), ("source", cmd_bash, "run a script in this shell"),
         (".", cmd_bash, "run a script in this shell"), ("nano", cmd_nano, "edit a file"),
-        ("man", cmd_man, "show the manual for a command"),
+        ("man", cmd_man, "show the manual for a command"), ("git", cmd_git, "save, compare, undo and branch your work"),
     ]
     for name, fn, summary in table:
         sh.register(name, fn, "bash", summary)

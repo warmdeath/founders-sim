@@ -38,7 +38,7 @@
   <section id="view-agents" class="view" hidden></section>
   <section id="view-terminal" class="view" hidden>
     <div class="term-help" id="term-mission"></div>
-    <div class="term-help">Everything you do with buttons is a real shell command - it appears here. Type your own below.
+    <div class="term-help">Every button types a command for you - it appears here. <b>TERMINAL</b> commands (<code>ls</code>, <code>grep</code>) work on any Linux computer; game commands (<code>pitch</code>, <code>agent</code>) exist only here: <code>man pitch</code> says what you would do in real life. Type your own below.
       <kbd>Tab</kbd> completes · <kbd>↑</kbd><kbd>↓</kbd> history · <kbd>Ctrl</kbd>+<kbd>L</kbd> clears · <code>help</code> lists commands</div>
     <div class="terminal" id="terminal">
       <div id="term-log"></div>
@@ -55,7 +55,7 @@
 <aside class="drawer" id="drawer" hidden>
   <div class="drawer-head">
     <div><span class="muted">You ran</span> <code id="drawer-cmd"></code>
-      <span class="muted small">- the shell command for what you just did</span></div>
+      <span class="muted small" id="drawer-kind"></span></div>
     <div class="row"><button class="ghost small" data-tab="terminal">Open terminal</button>
       <button class="ghost small" id="drawer-min" title="minimise">▾</button>
       <button class="ghost small" id="drawer-close" aria-label="close">✕</button></div>

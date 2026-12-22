@@ -81,6 +81,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 18px 20px; }
 .kpi .h { font-size: .78em; color: var(--muted); }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .spread { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.stack { min-width: 0; }
 .stack > * + * { margin-top: 10px; }
 .pill { display: inline-block; font-size: .75em; padding: 1px 8px; border-radius: 10px; background: var(--panel-2); color: var(--muted); }
 .pill.good { background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--good); }
@@ -94,7 +95,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .list-item { padding: 8px 0; border-bottom: 1px solid var(--line); }
 .list-item:last-child { border-bottom: none; }
 .empty { color: var(--muted); font-style: italic; }
-pre.plain { white-space: pre-wrap; background: var(--panel-2); padding: 10px 12px; border-radius: 8px; margin: 0;
+pre.plain { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--panel-2); padding: 10px 12px; border-radius: 8px; margin: 0;
   max-height: 60vh; overflow: auto; }
 .chart svg { width: 100%; height: 120px; display: block; }
 .chart .last { font-weight: 650; }
@@ -174,6 +175,9 @@ textarea.spec { width: 100%; min-height: 330px; font-family: var(--mono); font-s
 /* ---------- founder's map ---------- */
 .founder-map { margin-bottom: 14px; }
 .mapsteps { display: grid; grid-template-columns: repeat(7, minmax(110px, 1fr)); gap: 6px; overflow-x: auto; margin-bottom: 12px; }
+.coursemap { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); overflow-x: visible; }
+.coursesteps { padding-left: 22px; } .coursesteps li { margin: 6px 0; overflow-wrap: anywhere; } .coursesteps code { white-space: pre-wrap; }
+.courselesson { padding: 4px 0; border-bottom: 1px solid var(--line); gap: 8px; }
 .mapstep { display: flex; gap: 8px; align-items: center; text-align: left; font-size: .85em; padding: 8px; }
 .mapstep .n { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; align-items: center; justify-content: center;
   background: var(--panel-2); font-weight: 700; flex: none; }
@@ -184,6 +188,19 @@ textarea.spec { width: 100%; min-height: 330px; font-family: var(--mono); font-s
 .mapbody { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .mapbody h4 { margin: 12px 0 4px; font-size: .78em; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .mapbody ul { margin: 0; padding-left: 18px; } .mapbody p { margin: 0; }
-.cross { display: grid; grid-template-columns: 72px 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: .92em; }
-.cross b { text-transform: capitalize; }
+.cross { display: grid; grid-template-columns: 84px 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: .92em; }
+.cross .subject { justify-self: start; align-self: start; margin-top: 2px; }
 @media (max-width: 900px) { .mapbody { grid-template-columns: 1fr; } }
+
+/* ---------- the three subjects ---------- */
+:root { --sub-terminal: #a02c92; --sub-agents: #a65300; --sub-startup: #0b6f84; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sub-terminal: #ea8bdd; --sub-agents: #ffab5c; --sub-startup: #5fd0e6; } }
+:root[data-theme="dark"] { --sub-terminal: #ea8bdd; --sub-agents: #ffab5c; --sub-startup: #5fd0e6; }
+.subject { --c: var(--sub-startup); display: inline-block; font-size: .7rem; font-weight: 700; letter-spacing: .04em; padding: 0 6px;
+  border-radius: 5px; color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); white-space: nowrap; }
+.subject.s-terminal, .subjectbar.s-terminal { --c: var(--sub-terminal); }
+.subject.s-agents, .subjectbar.s-agents { --c: var(--sub-agents); }
+.subjectbar { --c: var(--sub-startup); display: grid; grid-template-columns: 84px 1fr 60px; gap: 8px; align-items: center; }
+.subjectbar .subject { justify-self: start; } .subjectbar .bar { margin: 0; } .subjectbar .bar > i { background: var(--c); }
+.subjectabout { margin: 0 0 10px 92px; }
+.nbgroup { margin-bottom: 10px; } .nbgroup .chips { margin-top: 4px; }

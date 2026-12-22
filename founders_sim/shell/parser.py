@@ -5,7 +5,7 @@ Two steps, like a real shell:
   2. parse():     tokens -> a small tree (ListNode > AndOr > Pipeline > Simple)
 
 Supported bash syntax: quotes ('..', "..", \\x), variables, $(command
-substitution), pipes |, redirection (> >> < 2> 2>> 2>&1 &>), ; && ||,
+substitution), pipes |, redirection (> >> < 2> 2>> 2>&1 >&2 &>), ; && ||,
 comments, `for ... do ... done` and `if ... then ... else ... fi`.
 """
 from __future__ import annotations
@@ -37,7 +37,7 @@ class Op:
     text: str
 
 
-OPERATORS = ["2>&1", "&>", ">>", "&&", "||", ">", "<", "|", ";", "\n", "&"]
+OPERATORS = ["2>&1", ">&2", "&>", ">>", "&&", "||", ">", "<", "|", ";", "\n", "&"]
 
 
 def _read_substitution(line: str, i: int) -> tuple[str, int]:
@@ -128,6 +128,8 @@ def tokenize(line: str) -> list[Word | Op]:
                 tokens.append(Op("2>>")); i += 3; continue
             if word is None and line.startswith("2>&1", i):
                 tokens.append(Op("2>&1")); i += 4; continue
+            if word is None and line.startswith("1>&2", i):
+                tokens.append(Op(">&2")); i += 4; continue
             if word is None and line.startswith("2>", i):
                 tokens.append(Op("2>")); i += 2; continue
             for op in OPERATORS:
@@ -168,6 +170,7 @@ class If:
 @dataclass
 class Pipeline:
     cmds: list[Simple | For | If]
+    negate: bool = False                 # `! cmd`: success becomes failure and the other way round
 
 
 @dataclass
@@ -181,7 +184,7 @@ class ListNode:
     items: list[AndOr] = field(default_factory=list)
 
 
-REDIR_OPS = {">", ">>", "<", "2>", "2>>", "&>", "2>&1"}
+REDIR_OPS = {">", ">>", "<", "2>", "2>>", "&>", "2>&1", ">&2"}
 KEYWORDS_END = {"do", "done", "then", "else", "fi"}
 
 
@@ -241,11 +244,15 @@ class Parser:
         return node
 
     def parse_pipeline(self) -> Pipeline:
+        negate, tok = False, self.peek()
+        if isinstance(tok, Word) and tok.is_plain() and tok.literal() == "!":
+            self.pos += 1
+            negate = True
         cmds = [self.parse_command()]
         while isinstance(self.peek(), Op) and self.peek().text == "|":
             self.pos += 1
             cmds.append(self.parse_command())
-        return Pipeline(cmds)
+        return Pipeline(cmds, negate)
 
     def _expect_keyword(self, word: str):
         self._skip_separators()
@@ -298,7 +305,7 @@ class Parser:
                 del text
             elif isinstance(tok, Op) and tok.text in REDIR_OPS:
                 self.pos += 1
-                if tok.text == "2>&1":
+                if tok.text in ("2>&1", ">&2"):
                     cmd.redirs.append((tok.text, None))
                     continue
                 target = self.next()

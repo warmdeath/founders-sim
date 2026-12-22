@@ -115,6 +115,9 @@ In this order — each is short enough to read in one sitting and builds on the 
 | **Optional save sync through a private git repo** (`sync.py`, `--sync-setup URL`): pull when the game starts, commit + push on `save`, `quit` and at the end of a run; on a conflict the player chooses and the other copy is backed up. | Lets one player continue the same run on a desktop and a laptop, with no server to run. It uses real git, which the game already teaches. Shell history is not synced, because it changes on every command and would conflict all the time. |
 | **Researched entries cite their sources and the month they were checked** (`learn/sources.py`, `learn/research.py`): 45 sources graded official / report / guide; 46 entries carry them, including current benchmarks (churn, conversion, CAC payback, NRR, AI gross margins), agentic-AI evidence (METR, DORA, Veracode, OWASP) and Italian rules. Where sources disagree the text says so. | Rules and benchmarks change every year; a learner must be able to check a claim and see how old it is. `map sources` lists them all. |
 | **The Founder's map** (`learn/founder_map.py`, `map` command, top of the web Learn tab): seven real-world phases of a solo founder's journey, each with the work, typical time and numbers, Italian/EU steps, how startup, agents and terminal meet, the classic mistake, and the game commands that practise it - with "you are here" from the run. | The game teaches pieces; the map shows how they fit together in real life, so each mechanic has a place in the whole workflow. |
+| **Three labelled subjects inside one game** (`learn/subjects.py`): TERMINAL, AGENTS, STARTUP on pop-ups, missions, `help`, `tutor`, `glossary`, the notebook, the debrief and the web UI, each with its own progress bar. | Founders use all three at once, so the subjects stay mixed in play; the label says which skill you are training, and the bars show which one lags behind. |
+| **Game commands say they are game commands**: they live in `/opt/founders-sim/bin`, and their man page ends with what you would do in real life. | `pitch` looked exactly like `grep`; a beginner would have tried it on a real computer. Real commands keep their authentic output. |
+| **Three agent challenges** (a vague spec, a false report, a dangerous permission request) next to the ten shell ones. | Agent skills had quizzes but no hands-on drill. They use separate practice files, so they never affect the company. |
 | **A browser UI (`--web`) with one company in four workspaces** (Company, Agents, Terminal, Learn), instead of three separate apps. | The game teaches through the links between startup, agents and shell (an investor's question is hard because of churn you caused by skipping review; the term sheet is a file you read). Separate apps would cut those links; practice pages per topic sit in Learn. |
 | **Every web button sends a real shell command and shows it**; the server runs the existing engine (stdlib HTTP, no new dependencies). | One rulebook and one save for both front ends, and the terminal keeps teaching while you click. Questions the game asks mid-command are bridged by pausing a worker thread until the browser answers. |
 
@@ -189,7 +192,7 @@ Equity (shares) → Investor → Friends and family round → Angel investor →
 
 Income statement (P&L) → EBITDA / operating profit → Depreciation and amortisation → Net income (the bottom line) → Company taxes in Italy (IRES, IRAP) and dividends → Paying yourself: salary, contributions (INPS) → Cash flow → Balance sheet → Working capital → Deferred revenue → Debt financing → Principal → Interest and APR → Amortization (loan repayment schedule) → Collateral → Personal guarantee → Limited liability → Covenant → Debt service coverage (DSCR) → Revenue-based financing (RBF) → Venture debt → Warrant → Revenue multiple → DCF (discounted cash flow) → Exit → Acquisition (M&A) → LOI (letter of intent) → Acquihire → Liquidation waterfall → Earn-out → IPO (initial public offering) → Operating leverage → Control
 
-### Bash (38 lessons)
+### Bash (38 lessons, plus 12 git lessons)
 
 Each lesson has an explanation, examples, a tip for working with coding agents, a suggested command to
 try, and (for commands) a `man` page. Lessons unlock the first time you use the command successfully;
@@ -299,3 +302,40 @@ details of the 2026 Smart&Start decree, and the exact Official Journal dates of 
   were not watched from start to end. Khan Academy's own site and Carta block automated checks, so Khan videos are linked
   on YouTube and the Carta article was left out. One link is Italian and commercial (Fiscozen) and is labelled as such.
 - 160 of 215 terms have a lab or a video. The rest are mostly definitions that a picture doesn't improve.
+
+## The course and git (stages 2 and 3 of 9)
+
+The learner asked for "everything that makes a solo founder's workflow with today's AI tools work, nose to tail", as a course that is
+half simulator, half real project. `learn/roadmap.py` holds nine stages. Built so far: stage 1 (simulator half), stage 2 (git) and
+stage 3 (directing agents) in full. Stages 4-9 are shown as planned.
+
+Decisions:
+- Git is a real implementation of the object model, not a set of canned answers: blob, tree and commit ids equal real git's. That makes
+  the lesson "same content, same id, everywhere" checkable, and lets the game verify a mission on a laptop it cannot see.
+- The product's code lives in `product/code`. Agent runs are branches, bugs are readable lines, a review is a commit. `merge` merges and
+  releases; merging by hand with `git merge` does not release, which is the lesson.
+- Missions are checked by one pasted line. 2.2 and 2.3 are computed; the others check the form and trust the learner.
+
+Simplified: objects are not compressed; only the top .gitignore is read; no rebase, partial staging or network; renames show as
+delete + add; a conflicting `git revert` changes nothing; `git diff` during a conflict is not the combined (`++`) form; the generated code
+never runs; `fix` does not change it.
+
+Ideas: let a bug count as fixed when the player repairs it by hand on the agent's branch.
+
+### Stage 3: directing agents
+
+- Six skills, each with a drill here and a mission on the laptop: memory file, plan, permission rules, hook, worktrees, clean context.
+- Drills run what the learner writes. d3 tries the rules against eight requests (one of them unannounced), d4 runs the guard script with
+  the same JSON a real agent tool pipes in. So "exit 1 does not block" is found by failing, not by reading.
+- For this the simulated bash learned `exit N` in scripts, `>&2`, `!` and `$(cat)`; ten guard-script lines are compared with real bash.
+- `git worktree add/list/remove/prune` is real too: about 40 steps are compared with real git.
+- Simplified: d3 models the rule order (deny, ask, allow) and `*`, not everything Claude Code does (it also splits `a && b`, knows
+  harmless commands, and has more modes). d6 ignores prompt caching and says so.
+- Not tried end to end: the missions need a Claude login, so nobody has walked 3.1-3.7 with the real program yet. Checked: the flags
+  against `claude --help` (2.1.354), the rest against the official docs, and every file to paste in real bash.
+
+### Web bugs found while reviewing PR #3
+
+Nine, all fixed with tests or a browser check: spec editor (blank after creating a spec, stale after terminal edits, agents run on the old
+text, edits lost), text in [brackets] swallowed, a finished run that came back and counted twice, reload during a question locked the
+player out, buttons failing after `cd`, old run's files in a new run, Tab and Up arrow never counted.

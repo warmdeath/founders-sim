@@ -8,12 +8,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .git_lessons import GIT_LESSONS, LEVEL as GIT_LEVEL, MAN as GIT_MAN
+
 
 @dataclass
 class Lesson:
     id: str             # the command name, or a concept id like "pipe"
     title: str
-    level: int          # 1..7 teaching stage
+    level: int          # 1..8 teaching stage
     what: str
     examples: list[tuple[str, str]]
     tip: str
@@ -29,6 +31,7 @@ LEVELS = {
     5: "Combining commands: pipes, grep, wc, sort",
     6: "Finding and remembering: find, history, Tab, man",
     7: "Power tools: variables, permissions, scripts",
+    8: "The safety net: git",
 }
 
 LESSONS: dict[str, Lesson] = {}
@@ -380,10 +383,14 @@ L("sed", "sed - find and replace", 7,
        [("sed 's/cat/dog/g' pets.txt", "replace every cat with dog"), ("sed -i '/^TODO/d' spec.md", "delete lines starting with TODO"),
         ("sed -n '1,3p' file", "like head -n 3")]))
 
+for _id, _title, _what, _examples, _tip, _try in GIT_LESSONS:
+    L(_id, _title, GIT_LEVEL, _what, _examples, _tip, _try)
+
 ORDER = list(LESSONS)
 
 # Extra man pages for commands that have no lesson of their own.
 EXTRA_MAN = {
+    "git": _man(*GIT_MAN),
     "tree": _man("tree - list contents of directories in a tree-like format", "tree [-a] [-d] [-L LEVEL] [DIR]...",
                  "Recursively list directories as an indented tree.",
                  [("-a", "show hidden files"), ("-d", "directories only"), ("-L N", "descend only N levels")]),

@@ -25,6 +25,20 @@ class Source:
 
 
 SOURCES: dict[str, Source] = {
+    # ------------------------------------------------- the course: git and GitHub
+    "git_objects_book": Source("Pro Git, chapter 10.2 - Git Internals: Git Objects",
+                               "https://git-scm.com/book/en/v2/Git-Internals-Git-Objects", "official"),
+    "github_email": Source("GitHub Docs - Setting your commit email address",
+                           "https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/"
+                           "managing-email-preferences/setting-your-commit-email-address", "official"),
+    "github_auth": Source("GitHub Docs - Caching your GitHub credentials in Git",
+                          "https://docs.github.com/en/get-started/git-basics/caching-your-github-credentials-in-git", "official"),
+    "github_add_code": Source("GitHub Docs - Adding locally hosted code to GitHub",
+                              "https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/"
+                              "adding-locally-hosted-code-to-github", "official"),
+    "github_secrets": Source("GitHub Docs - Removing sensitive data from a repository",
+                             "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/"
+                             "removing-sensitive-data-from-a-repository", "official"),
     # ---------------------------------------------------- Italy: company, tax
     "notaionline_srl": Source("NotaiOnline - Costo costituzione SRL dal notaio",
                               "https://notaionline.it/guida/costo-costituzione-srl-notaio/", "guide"),
@@ -82,6 +96,16 @@ SOURCES: dict[str, Source] = {
                                 "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents", "official"),
     "claude_code_features": Source("Claude Code docs - Skills, subagents, hooks and plugins in the Agent SDK",
                                    "https://code.claude.com/docs/en/agent-sdk/claude-code-features", "official"),
+    "cc_quickstart": Source("Claude Code docs - Quickstart (install, account, first session)", "https://code.claude.com/docs/en/quickstart", "official"),
+    "cc_memory": Source("Claude Code docs - How Claude remembers your project (CLAUDE.md)", "https://code.claude.com/docs/en/memory", "official"),
+    "cc_best": Source("Claude Code docs - Best practices", "https://code.claude.com/docs/en/best-practices", "official"),
+    "cc_permissions": Source("Claude Code docs - Configure permissions", "https://code.claude.com/docs/en/permissions", "official"),
+    "cc_hooks": Source("Claude Code docs - Automate actions with hooks", "https://code.claude.com/docs/en/hooks-guide", "official"),
+    "cc_worktrees": Source("Claude Code docs - Run parallel sessions with worktrees", "https://code.claude.com/docs/en/worktrees", "official"),
+    "cc_costs": Source("Claude Code docs - Manage costs effectively", "https://code.claude.com/docs/en/costs", "official"),
+    "agent_wipe": Source("Tom's Hardware - AI coding agent deletes a company's database and backups in 9 seconds (April 2026)",
+                         "https://www.tomshardware.com/tech-industry/artificial-intelligence/claude-powered-ai-coding-agent-deletes-entire-company-database-in-9-seconds-backups-zapped-after-cursor-tool-powered-by-anthropics-claude-goes-rogue",
+                         "report"),
     "aaif": Source("Linux Foundation - Formation of the Agentic AI Foundation (MCP, AGENTS.md, goose), Dec 2025",
                    "https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation",
                    "official"),

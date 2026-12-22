@@ -1,5 +1,6 @@
 # CLAUDE.md — project memory for coding agents
 
+Start with `HANDOFF.md`: where the project stands, what comes next, and what does not belong in this repo.
 Read `SPEC.md` (the original brief, saved verbatim) before changing behaviour. `REVIEW.md` records the
 decisions made while building and the known simplifications. `PLAYTEST.md` lists the problems a full
 playtest found, what was fixed, and what is still open - check it before changing balance or UX.
@@ -35,7 +36,7 @@ Non-negotiables from the spec:
 pip install -r requirements.txt
 python3 -m founders_sim            # play (continues a save)
 python3 -m founders_sim --new --seed 3
-python3 -m pytest                  # 95 tests, about 5 seconds
+python3 -m pytest                  # 142 tests, about 15 seconds
 python3 -m founders_sim --web      # browser UI on http://localhost:8765
 ```
 
@@ -57,6 +58,8 @@ founders_sim/
     parser.py         tokenizer + recursive-descent parser (quotes, pipes, redirects, for/if)
     interpreter.py    Shell: expansion, globbing, pipelines, redirection, aliases, scripts, hooks
     coreutils.py      simulated unix commands (ls, cat, grep, sort, find, chmod, ...)
+    gitcore.py        git's object store, index, branches, diff and three-way merge on the virtual filesystem
+    gitcmd.py         the `git` command line: one function per subcommand, real git's wording
     completion.py     Tab completion (commands, paths, game entities)
   learn/
     terms.py          THE VOCABULARY CURRICULUM: 215 ordered terms + DEEPER notes (data)
@@ -64,7 +67,15 @@ founders_sim/
     sources.py        every source (title, url, official/report/guide) and the CHECKED month
     founder_map.py    the Founder's map: 7 real-world phases, Italy/EU, with 'you are here' (`map`)
     media.py          watch & play: text of the 18 concept labs + 35 checked video/interactive links (data)
-    bash_lessons.py   the bash curriculum: 38 lessons + man pages (data)
+    bash_lessons.py   the terminal curriculum: 51 lessons (38 shell, 13 git) + man pages (data)
+    git_lessons.py    text of the 13 git lessons (added to LESSONS by bash_lessons.py)
+    roadmap.py        THE COURSE: 9 stages; lessons + drills here, missions on the player's own computer (`course`)
+    roadmap_types.py  RealMission + the small functions that check a pasted proof
+    drills.py         four git disasters in practice repositories (challenges g1-g4, `course drill g1`)
+    agent_drills.py   six drills on directing agents (d1-d6): rules and guard scripts are really tried out by the check
+    agent_missions.py stage 3 missions: Claude Code in ~/my-product, with the files to paste
+    subjects.py       the three subjects (TERMINAL / AGENTS / STARTUP): labels, colours, and every game command's
+                      subject + real-life equivalent
     notebook.py       unlocking terms/lessons, notebook and glossary screens
     profile.py        persistent learner profile (mastery across runs)
     missions.py       run-1 tutorial missions, `tutor`, shell challenges
@@ -79,6 +90,7 @@ founders_sim/
     funding.py        cap table, pitch, term sheets, loans, hiring/vesting, acquisitions
     events.py         random world events, mentor emails, decision replies
     quiz.py           questions asked by investors/bankers/advisor
+    codebase.py       product/code: each agent run is a branch, bugs are real lines, `merge` = merge + release
     files.py          mirrors game state into files in the virtual filesystem
     commands.py       the game commands and their man pages
     debrief.py        endings, debrief, planning the next run
@@ -130,7 +142,24 @@ for files just read, and advances tutorial missions.
   `ScriptedIO` (or a pseudo-terminal) and read the output.
 - New bash command → implement in `coreutils.py` with real flags and error messages, add a `Lesson`
   (or an `EXTRA_MAN` entry) and a test in `tests/test_shell.py`.
-- New game command → function in `commands.py`, entry in `GAME_MAN`, row in `register_game_commands`,
+- Git: ids and messages must equal real git's. `tests/test_git.py` runs the same scripts through both; add a step there for
+  every new subcommand, option or message. No network in the sim: push/clone point to `course 2`.
+- product/code is a teaching view: `codebase.py` never uses `game.rng`, and git trouble (deleted .git, dirty files) gives a note, never
+  an error. A new bug text in `agents.BUG_TEXTS` needs its code in `codebase.BUGS` (test).
+- The course: a stage is `ready` only when it has real missions; otherwise it says 'planned'. Never let the game look at the real
+  disk. Proof is one pasted line without private data, better one the game can compute (a git id); store only that it is done. Check
+  tool instructions against official docs and add them to `sources.py`. In steps, notes go after `# ` so a copied line still runs.
+- The course is for any solo founder; the exam planner is one learner's product and the worked example (HANDOFF.md, "Next" item 1).
+- The learner's real product is an exam planner with a sealed letter: `learn/product_spec.md` (pasted in mission 2.5) is its spec, and
+  `Stage.yours` says what each stage does for it. Build new missions around it. Never commit the learner's own exam dates or letters.
+- A drill explains itself: `why_not(s, answer)` returns the first thing still wrong ("" = solved), dangerous things first; `after` is the
+  takeaway. Files a mission gives to paste are tested in real bash too. Claude Code changes often: re-check stage 3 against its docs
+  (the `cc_*` sources) and `claude --help` when bumping `sources.CHECKED`.
+- Scripts: `exit N` in a script ends the script (`Shell.leaving`), at the prompt it leaves the game. `$(cat)` reads what was piped in.
+- Subjects: one game, three labelled skills. Only `learn/subjects.py` decides what belongs where; screens call `tag()`.
+  Always show the word, never colour alone. Real bash output stays authentic: never add labels to `man grep` or `which ls`.
+  Agent challenges (a1...) use their own files in `agents/practice/` and never touch the player's runs.
+- New game command → function in `commands.py`, entry in `GAME_MAN`, entry in `subjects.COMMANDS` (a test enforces it), row in `register_game_commands`,
   completion entry in `_complete_table` if it takes entities.
 - Balance changes: re-run the bots (see `tests/helpers.py::Bot`). Current results (REVIEW.md section 6):
   careless bot (skill 0.3) always loses; mid bot (0.75) wins week ~26-36 at level 1, ~37-46 at level 3,

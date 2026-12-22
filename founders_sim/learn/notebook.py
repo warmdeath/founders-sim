@@ -14,6 +14,7 @@ from rich.text import Text
 from .terms import TERMS, TIERS, ORDER, Term
 from .bash_lessons import LESSONS, LEVELS, Lesson
 from .media import labs_for, media_text
+from .subjects import SUBJECTS, of_entry, of_term, tag
 
 STATUS_MARK = {"mastered": "[good]●[/good]", "practiced": "[warn]◐[/warn]", "seen": "○", "unseen": "[dim]·[/dim]"}
 
@@ -35,7 +36,7 @@ def term_text(s, term: Term) -> str:
     """Plain-text notebook entry (this is what lands in the file)."""
     related = ", ".join(TERMS[r].name for r in term.related if r in TERMS)
     return (f"# {term.name}\n\n"
-            f"Category: {term.category} | Curriculum stage {term.tier}: {TIERS[term.tier]}\n"
+            f"Subject: {SUBJECTS[of_term(term)].label} | Category: {term.category} | Curriculum stage {term.tier}: {TIERS[term.tier]}\n"
             f"LASTS: {shelf_text(term)}\n\n"
             f"WHAT IT IS\n{term.definition}\n\n"
             f"WHY IT MATTERS\n{term.why}\n\n"
@@ -76,7 +77,7 @@ def sources_text(term: Term) -> str:
 def lesson_text(lesson: Lesson) -> str:
     examples = "\n".join(f"  $ {cmd:<52} # {text}" for cmd, text in lesson.examples)
     return (f"# {lesson.title}\n\n"
-            f"Shell skill | Stage {lesson.level}: {LEVELS[lesson.level]}\n\n"
+            f"Subject: {SUBJECTS['terminal'].label} | Shell skill | Stage {lesson.level}: {LEVELS[lesson.level]}\n\n"
             f"WHAT IT DOES\n{lesson.what}\n\n"
             f"EXAMPLES\n{examples}\n\n"
             f"WORKING WITH AGENTS\n{lesson.tip}\n\n"
@@ -109,11 +110,11 @@ def learn(s, term_id: str, silent: bool = False) -> bool:
     if silent or s.quiet_learning:
         return True
     if known_before == "mastered":
-        s.show_later(f"[dim]📓 {term.name} - you've mastered this. (`nb {term_id}` to reread)[/dim]")
+        s.show_later(f"{tag(of_term(term))} [dim]📓 {term.name} - you've mastered this. (`nb {term_id}` to reread)[/dim]")
         return True
     s.panels_shown += 1
     if s.panels_shown > 2:          # never a wall of definitions: the rest wait in the notebook
-        s.show_later(f"[dim]📓 Also new in your notebook: [/dim][term]{term.name}[/term][dim] - read it with `nb {term_id}`[/dim]")
+        s.show_later(f"{tag(of_term(term))} [dim]📓 Also new in your notebook: [/dim][term]{term.name}[/term][dim] - read it with `nb {term_id}`[/dim]")
         return True
     body = Text()
     body.append(term.definition + "\n\n")
@@ -130,9 +131,10 @@ def learn(s, term_id: str, silent: bool = False) -> bool:
         body.append(f"\nSee it move: lab {labs_for(term_id)[0].id}", style="dim")
     if related:
         body.append("\nRelated: " + ", ".join(related), style="dim")
-    title = f"📓 New concept: {term.name}" if known_before == "unseen" else f"📓 Again: {term.name}"
+    subject = of_term(term)
+    title = f"📓 {tag(subject)} · " + (f"New concept: {term.name}" if known_before == "unseen" else f"Again: {term.name}")
     s.show_later(Panel(body, title=title, subtitle=f"saved to notebook · nb {term_id}",
-                     border_style="cyan", title_align="left", subtitle_align="right"))
+                     border_style=SUBJECTS[subject].style, title_align="left", subtitle_align="right"))
     return True
 
 
@@ -157,7 +159,7 @@ def learn_bash(s, lesson_id: str) -> bool:
         body.append(f"   # {text}", style="dim")
     body.append("\n\nWith agents: ", style="bold")
     body.append(lesson.tip)
-    s.show_later(Panel(body, title=f"🖥  Shell skill: {lesson.title}", subtitle=f"nb {lesson_id}" + (f" · man {lesson_id}" if lesson.man else ""),
+    s.show_later(Panel(body, title=f"🖥  {tag('terminal')} · Shell skill: {lesson.title}", subtitle=f"nb {lesson_id}" + (f" · man {lesson_id}" if lesson.man else ""),
                      border_style="magenta", title_align="left", subtitle_align="right"))
     return True
 
@@ -185,7 +187,7 @@ def show_entry(s, key: str) -> None:
     else:
         term = TERMS[key]
         status = s.profile.term_status(key)
-        s.io.print(Panel(Text(term_text(s, term)), border_style="cyan", subtitle=f"status: {status}"))
+        s.io.print(Panel(Text(term_text(s, term)), border_style=SUBJECTS[of_term(term)].style, subtitle=f"status: {status}"))
 
 
 def notebook_overview(s):
@@ -194,36 +196,52 @@ def notebook_overview(s):
                   box=None, padding=(0, 2))
     table.add_column("#", style="dim", justify="right")
     table.add_column("entry")
-    table.add_column("kind", style="dim")
+    table.add_column("subject")
     table.add_column("status")
     for i, key in enumerate(g.notebook, 1):
         if key.startswith("sh_"):
             lesson = LESSONS[key[3:]]
-            table.add_row(str(i), f"[cmd]{lesson.title}[/cmd]", "shell", STATUS_MARK[s.profile.bash_status(lesson.id)])
+            table.add_row(str(i), f"[cmd]{lesson.title}[/cmd]", tag("terminal"), STATUS_MARK[s.profile.bash_status(lesson.id)])
         else:
             term = TERMS[key]
-            table.add_row(str(i), f"[term]{term.name}[/term]", term.category, STATUS_MARK[s.profile.term_status(key)])
+            table.add_row(str(i), f"[term]{term.name}[/term]", tag(of_entry(key)), STATUS_MARK[s.profile.term_status(key)])
     hint = Text("nb <word> opens an entry · nb search <text> searches · files live in ~/company/notebook "
                 "(try: grep -ril runway notebook)", style="dim")
     return Group(table, hint)
 
 
-def glossary(s):
-    """The curriculum map: every term by stage, coloured by mastery."""
+def subject_bars(p, width: int = 12) -> Text:
+    """One progress bar per subject, so you can see which skill lags behind."""
+    out = Text()
+    for key, x in p.by_subject().items():
+        filled = int(width * x["mastered"] / x["total"])
+        out.append(f"{SUBJECTS[key].label:<9}", style=f"bold {SUBJECTS[key].style}")
+        out.append("█" * filled + "░" * (width - filled), style=SUBJECTS[key].style)
+        out.append(f"  {x['mastered']:>3}/{x['total']:<3} mastered   ")
+        out.append(SUBJECTS[key].about + "\n", style="dim")
+    return out
+
+
+def glossary(s, only: str = ""):
+    """The curriculum map: every term by stage, coloured by mastery.
+    `only` limits it to one subject (terminal, agents or startup)."""
     p = s.profile
     parts = []
     counts = p.counts()
-    done = counts["mastered"]
-    bar = "█" * int(30 * done / counts["terms"]) + "░" * (30 - int(30 * done / counts["terms"]))
     parts.append(Text.from_markup(
-        f"[title]Curriculum progress[/title]  {bar}  {done}/{counts['terms']} terms mastered, "
-        f"{counts['practiced']} practiced, {counts['seen']} seen   ·   shell: "
-        f"{counts['bash_mastered']}/{counts['bash']} mastered\n"
+        "[title]Curriculum progress[/title]   (one subject only: glossary terminal | agents | startup)"))
+    parts.append(subject_bars(p))
+    parts.append(Text.from_markup(
+        f"Vocabulary: {counts['mastered']}/{counts['terms']} terms mastered, {counts['practiced']} practiced, "
+        f"{counts['seen']} seen\n"
         f"[good]●[/good] mastered (used/answered correctly twice)   [warn]◐[/warn] practiced   ○ seen   [dim]· not met yet[/dim]\n"
         f"Unmarked terms are principles that hold in any year.  [dim]~[/dim] current practice (tools change)   "
         f"[dim]§[/dim] law & numbers (re-check before acting)\n"))
     for tier, title in TIERS.items():
-        terms = [t for t in TERMS.values() if t.tier == tier]
+        terms = [t for t in TERMS.values() if t.tier == tier and only in ("", of_term(t))]
+        if not terms:
+            continue
+        subject = of_term(terms[0])          # a stage never mixes subjects (a test checks this)
         mastered = sum(p.term_status(t.id) == "mastered" for t in terms)
         cells = []
         for t in terms:
@@ -237,23 +255,26 @@ def glossary(s):
             grid.add_column()
         for i in range(0, len(cells), 3):
             grid.add_row(*(cells[i:i + 3] + [""] * 3)[:3])
-        parts.append(Panel(grid, title=f"Stage {tier}: {title}  ({mastered}/{len(terms)})",
-                           title_align="left", border_style="cyan" if mastered < len(terms) else "green"))
+        parts.append(Panel(grid, title=f"{tag(subject)} · Stage {tier}: {title}  ({mastered}/{len(terms)})",
+                           title_align="left", border_style=SUBJECTS[subject].style))
+    if only not in ("", "terminal"):
+        return Group(*parts)
     grid = Table.grid(padding=(0, 3))
     for _ in range(4):
         grid.add_column()
     cells = [f"{STATUS_MARK[p.bash_status(l.id)]} {l.id}" for l in LESSONS.values()]
     for i in range(0, len(cells), 4):
         grid.add_row(*(cells[i:i + 4] + [""] * 4)[:4])
-    parts.append(Panel(grid, title="Shell skills (in teaching order)", title_align="left", border_style="magenta"))
+    parts.append(Panel(grid, title=f"{tag('terminal')} · Shell skills (in teaching order)", title_align="left",
+                       border_style=SUBJECTS["terminal"].style))
     return Group(*parts)
 
 
-def weakest_terms(s, limit: int = 5) -> list[str]:
+def weakest_terms(s, limit: int = 5, subject: str = "") -> list[str]:
     """Terms worth practising next: struggled first, then seen-not-mastered."""
     p = s.profile
     out = p.struggling()
     for term in ORDER:
         if term in s.game.notebook and p.term_status(term) in ("seen", "practiced") and term not in out:
             out.append(term)
-    return out[:limit]
+    return [t for t in out if subject in ("", of_term(TERMS[t]))][:limit]
