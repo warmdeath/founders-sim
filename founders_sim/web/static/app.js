@@ -492,18 +492,20 @@ function renderCourse(s) {
       <span class="n">${x.n}</span><span>${esc(x.title)}${x.state === "ready" ? "" : `<br><span class="small muted">${x.state === "planned" ? "planned" : "simulator only"}</span>`}</span></button>`).join("");
   const mark = (ok) => `<span class="${ok ? "good" : "muted"}">${ok ? "✔" : "○"}</span>`;
   const missions = st.missions.map((m) => `<details class="list-item" ${m.id === c.next ? "open" : ""}><summary>${mark(m.done)} <b>${m.id} · ${esc(m.title)}</b></summary>
-      <p class="small">${esc(m.why)}</p><ol class="coursesteps">${m.steps.map((x) => `<li>${/^[a-z]/.test(x) ? `<code>${esc(x.split(/\s+# /)[0])}</code> <span class="small muted">${esc(x.split(/\s+# /)[1] || "")}</span>` : esc(x)}</li>`).join("")}</ol>${m.files.map((f) => `<p class="small"><b>${esc(f.path)}</b> <button class="small ghost" data-copy="${esc(f.content)}">Copy</button></p><pre class="plain small">${esc(f.content)}</pre>`).join("")}
-      <p class="small"><b>Proof.</b> ${esc(m.ask)}</p>${m.done ? pill("done", "good") : btn("I did it: paste the proof", `course done ${m.id}`, { cls: "small" })}</details>`).join("");
+      <p class="small">${esc(m.why)}</p>${m.asks_product ? `<p class="small">This mission is about your product, so first:</p>${btn("What are you building?", "course product", { cls: "small" })}</details>` : `<ol class="coursesteps">${m.steps.map((x) => `<li>${/^[a-z]/.test(x) ? `<code>${esc(x.split(/\s+# /)[0])}</code> <span class="small muted">${esc(x.split(/\s+# /)[1] || "")}</span>` : esc(x)}</li>`).join("")}</ol>${m.files.map((f) => `<p class="small"><b>${esc(f.path)}</b> <button class="small ghost" data-copy="${esc(f.content)}">Copy</button></p><pre class="plain small">${esc(f.content)}</pre>`).join("")}${m.example ? `<details style="margin-top:8px"><summary class="small">A finished example: the exam planner</summary><pre class="plain small">${esc(m.example)}</pre></details>` : ""}
+      <p class="small"><b>Proof.</b> ${esc(m.ask)}</p>${m.done ? pill("done", "good") : btn("I did it: paste the proof", `course done ${m.id}`, { cls: "small" })}</details>`}`).join("");
   const drills = st.drills.map((d) => `<div class="list-item"><div class="spread"><span>${mark(d.done)} <b>${d.id} · ${esc(d.title)}</b></span>${btn(d.open ? "Start over" : "Start", `course drill ${d.id}`, { cls: "small" })}</div></div>`).join("");
   const lessons = st.lessons.map((l) => `<div class="spread small courselesson"><span>${mark(["practiced", "mastered"].includes(l.status))} ${esc(l.title)}</span>
       <button class="small ghost" data-try="${esc(l.try)}">Try</button></div>`).join("");
   const src = st.sources.length ? `<details><summary class="small">Sources</summary><ul class="small">${st.sources.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a></li>`).join("")}</ul></details>` : "";
   const ideas = st.ideas.map((x) => `<button class="chip small" data-nb="${esc(x.id)}">${mark(x.done)} ${esc(x.title)}</button>`).join(" ");
   const soon = '<p class="empty small">Planned, not built yet.</p>';
+  const building = c.product.kind
+    ? `<p class="small">You are building <b>${esc(c.product.name)}</b>${c.product.kind === "example" ? " (the course's example)" : ""}, for ${esc(c.product.who)}. ${btn("Change", "course product change", { cls: "small ghost" })}</p>` : "";
   return `<div class="card founder-map"><div class="card-head"><h2>The course</h2><span class="small muted">half here, half on your own laptop · terminal: <code>course</code></span></div>
-    <div class="mapsteps coursemap">${steps}</div>
+    ${building}<div class="mapsteps coursemap">${steps}</div>
     <h3>Stage ${st.n}: ${esc(st.title)}</h3><p><i>${esc(st.picture)}</i></p><p>${esc(st.goal)}</p>
-    <p class="small"><b>What lasts:</b> ${esc(st.lasts)}<br><b>Tools we use for it now:</b> ${esc(st.tools)}${st.game ? `<br><b>In the game:</b> ${esc(st.game)}` : ""}${st.yours ? `<br><b>In your exam planner:</b> ${esc(st.yours)}` : ""}</p>${src}</div>
+    <p class="small"><b>What lasts:</b> ${esc(st.lasts)}<br><b>Tools we use for it now:</b> ${esc(st.tools)}${st.game ? `<br><b>In the game:</b> ${esc(st.game)}` : ""}${st.yours ? `<br><b>For your product:</b> ${esc(st.yours)}` : ""}${st.example ? `<br><b>In the example, the exam planner:</b> ${esc(st.example)}` : ""}</p>${src}</div>
     <div class="grid g2"><div class="stack"><div class="card"><div class="card-head"><h2>On your own laptop</h2><span class="small">${p.missions}/${p.missions_total}</span></div>
       ${missions ? `<p class="small muted">Type these in your real terminal. The game cannot see your computer; you paste one line back, and it is not kept.</p>${missions}` : soon}</div></div>
     <div class="stack"><div class="card"><div class="card-head"><h2>Drills in the simulator</h2><span class="small">${p.drills}/${p.drills_total}</span></div>${drills || soon}</div>
@@ -610,7 +612,7 @@ function openQuestion(q) {
     openModal(q.title, `${lastLines}<div class="choices">${q.options.map((o, i) => `<button data-choice="${i}" class="${i === ui.focus ? "focus" : ""}"><span class="muted">${i + 1}.</span> ${esc(o)}</button>`).join("")}</div>
       <p class="small muted">↑/↓ and Enter, or press a number.</p>`);
   } else if (q.kind === "ask") {
-    openModal(q.title, `${lastLines}<form id="ask-form" class="row" style="margin-top:12px"><input id="ask-input" style="flex:1" autocomplete="off" placeholder="${/^Paste/.test(q.title) ? "paste here" : "your answer, e.g. 12k, 8%, 3.5"}"><button class="primary">Answer</button></form>`);
+    openModal(q.title, `${lastLines}<form id="ask-form" class="row" style="margin-top:12px"><input id="ask-input" style="flex:1" autocomplete="off" placeholder="${/^Paste/.test(q.title) ? "paste here" : /^course/.test(ui.lastLine) ? "your answer" : "your answer, e.g. 12k, 8%, 3.5"}"><button class="primary">Answer</button></form>`);
     setTimeout(() => $("#ask-input").focus(), 30);
   } else if (q.kind === "edit") {
     openModal("Editing " + q.title, `<textarea class="spec" id="edit-text">${esc(q.text)}</textarea><div class="row" style="margin-top:8px"><button class="primary" data-edit-save>Save</button><button data-edit-cancel>Cancel</button></div>`);

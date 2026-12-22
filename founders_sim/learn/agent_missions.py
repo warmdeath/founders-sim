@@ -7,13 +7,13 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import replace
 
 from ..shell.gitcore import blob_id
+from .product import EXAMPLE
 from .roadmap_types import RealMission, equals, matches
 
-MEMORY_FILE = """# My product
-
-An exam planner for students: you seal a letter to yourself, do the work, and open it.
+MEMORY_FILE = "# My product\n\n" + EXAMPLE["what"] + """
 
 - SPEC.md says what we build. Read it first; ask me before you go against it.
 - Check your work with ./check.sh and show me the output.
@@ -59,6 +59,12 @@ def settings_id(data: dict) -> str:
     return blob_id(json.dumps(data, separators=(",", ":")) + "\n")
 
 
+def _own_memory(mission: RealMission, own: dict) -> RealMission:
+    """Mission 3.2: the memory file opens with the learner's own sentence."""
+    (path, text), check = mission.files
+    return replace(mission, files=((path, text.replace(EXAMPLE["what"], own["what"])), check))
+
+
 def smaller_after_clear(text: str) -> str:
     size = {"": 1, "k": 1_000, "m": 1_000_000}
     found = [float(n.replace(",", ".")) * size[unit] for n, unit in re.findall(r"(\d+(?:[.,]\d+)?)\s*([km]?)\b", text.lower())]
@@ -89,7 +95,7 @@ AGENT_MISSIONS = [
          'claude -p "What is the test word of this project? Answer with that word only."      # -p: one question, one answer, no conversation',
          "You never told this session the word. It knows because it read the file. That is all 'memory' means here."],
         "Paste what Claude answered", matches(r"(?i)^\W*lanterna\W*$", "I expect one word. If Claude doesn't know it: is CLAUDE.md in ~/my-product, and did you start Claude there?"),
-        files=(("CLAUDE.md", MEMORY_FILE), ("check.sh", CHECK_FILE))),
+        files=(("CLAUDE.md", MEMORY_FILE), ("check.sh", CHECK_FILE)), tailor=_own_memory),
     RealMission(
         "3.3", "Read the script before you shoot",
         "A wrong idea costs two minutes in a plan and an afternoon in code. In plan mode Claude may read and think, but not change your files.",
@@ -135,7 +141,7 @@ AGENT_MISSIONS = [
          "claude -w about      # desk 1: a new folder and the branch worktree-about",
          "Ask: Write about.html: who makes this, and why. Touch no other file. Commit when it is done.",
          "Open a second terminal while it works:", "cd ~/my-product && claude -w help      # desk 2",
-         "Ask: Write help.html: how to write a letter to your future self, with three short examples. Touch no other file. Commit when it is done.",
+         "Ask: Write help.html: how to use what SPEC.md describes, with three short examples. Touch no other file. Commit when it is done.",
          "git worktree list      # in ~/my-product: three folders, one history", "Leave both with /exit. If it asks, KEEP the worktree.",
          "git diff main...worktree-about      # and the same for worktree-help: now YOU are the slow part",
          "git merge --no-ff --no-edit worktree-about && git merge --no-ff --no-edit worktree-help",

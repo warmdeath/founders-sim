@@ -242,6 +242,7 @@ To get the newest version of the game later, run `git pull` inside the folder.
 | `growth` | where customers come from and why they leave |
 | `next` | end the week |
 | `course`, `course 2`, `course 2.1` | the nine-stage course: lessons and drills here, missions on your own laptop (stages 2, git, and 3, directing agents with Claude Code, are complete; the others are marked as planned) |
+| `course product`, `course example` | what you are building in the course (your own idea, or the exam planner as practice), and the example's finished one-page spec |
 | `cd ~/company/product/code`, `git log --oneline --graph` | your product's code: a git repository where every agent run is a branch |
 | `notebook`, `glossary` | everything you have learned / the whole curriculum, with a progress bar per subject (`glossary agents` shows one) |
 | `challenges` | puzzles from your mentor: combine shell commands, or judge an AI agent's work |

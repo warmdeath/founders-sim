@@ -32,6 +32,7 @@ class Profile:
     endings: list[dict] = field(default_factory=list)
     next_focus: list[str] = field(default_factory=list)
     course: list[str] = field(default_factory=list)       # real-life missions done (see roadmap.py)
+    product: dict = field(default_factory=dict)           # what they build in the course (see product.py)
 
     # ------------------------------------------------------------ terms
     def _term(self, term: str) -> dict:

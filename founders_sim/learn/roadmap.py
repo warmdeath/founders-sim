@@ -9,20 +9,22 @@ The game never looks at the real disk. A mission is checked by what the learner
 pastes back. Where possible that is a git id: the same content gives the same id
 on every computer, so the game can work out the right answer by itself.
 Nothing pasted is stored, only that the mission is done.
+
+The course works for any product: missions are written for the worked example (the exam
+planner) and `tailored` turns them into missions about the learner's own product.
 """
 from __future__ import annotations
 
 import re
-from pathlib import Path
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from ..shell.gitcore import _tree_bytes, blob_id, object_id
 from .agent_missions import AGENT_MISSIONS
 from .bash_lessons import LESSONS
+from . import product
 from .roadmap_types import RealMission, equals, matches
 
 README_TEXT = "# My product\n"
-SPEC_TEXT = (Path(__file__).parent / "product_spec.md").read_text(encoding="utf-8")   # the learner's own product
 HELLO = "hello founder\n"
 
 
@@ -40,7 +42,8 @@ class Stage:
     missions: list[RealMission] = field(default_factory=list)
     sources: list[str] = field(default_factory=list)
     game: str = ""                       # where the simulator already touches it
-    yours: str = ""                      # what this stage does for the learner's own product
+    yours: str = ""                      # what this stage does for the learner's product, whatever it is
+    example: str = ""                    # the same, for the exam planner
 
     @property
     def state(self) -> str:
@@ -61,6 +64,16 @@ def _version(text: str) -> str:
     if (int(found.group(1)), int(found.group(2))) < (2, 23):
         return "That git is too old for `git switch` and `git restore` (they came with 2.23). Update git, then try again."
     return ""
+
+
+def _own_spec(mission: RealMission, own: dict) -> RealMission:
+    """Mission 2.5 for the learner's own product: questions to answer instead of a finished spec."""
+    write = ["cd ~/my-product && nano SPEC.md      # paste the file below",
+             "Replace every line that starts with ? with your answer. Short is fine; guesses are fine, you can change them later. "
+             "Do this yourself: an agent can write sentences, but it does not know what you want.",
+             "Stuck on a question? See how the exam planner answers it. In the game, type:  course example",
+             "grep -n '^?' SPEC.md      # shows the questions still open; no output = done"]
+    return replace(mission, steps=write + mission.steps[1:], files=(("SPEC.md", product.spec_for(own)),), example=product.SPEC_TEXT)
 
 
 SAFETY_MISSIONS = [
@@ -107,7 +120,7 @@ SAFETY_MISSIONS = [
     RealMission(
         "2.5", "A first page, on its own branch",
         "This is how you will work with agents every day: they build on a branch, you read the diff, you merge.",
-        ["cd ~/my-product && nano SPEC.md      # paste the file below: your exam planner on one page. Change what you disagree with",
+        ["cd ~/my-product && nano SPEC.md      # paste the file below: the exam planner on one page. Change what you disagree with",
          'git add SPEC.md && git commit -m "Write down what we build"', "git switch -c home-page",
          "Create index.html: the page described in SPEC.md under 'First page'. Write it, or let your agent write it from that file.",
          "Open it in your browser. (From Ubuntu on Windows:  explorer.exe index.html )",
@@ -117,7 +130,7 @@ SAFETY_MISSIONS = [
          "git log --oneline --graph      # your first fork and join", "git log --merges --oneline -1"],
         "Paste the output of the last command",
         matches(r"Merge branch 'home-page'", "I expect a line with: Merge branch 'home-page'. Did you merge with --no-ff while standing on main?"),
-        files=(("SPEC.md", SPEC_TEXT),)),
+        files=(("SPEC.md", product.SPEC_TEXT),), tailor=_own_spec),
     RealMission(
         "2.6", "Lock the secrets out",
         "Keys often leak by accident, through `git add .`. Close that door before you have any keys.",
@@ -151,7 +164,8 @@ STAGES = [
           lessons=[x for x in LESSONS if x.startswith("git_") and x != "git_worktree"], drills=["g1", "g2", "g3", "g4"], missions=SAFETY_MISSIONS,
           sources=["git_objects_book", "github_email", "github_auth", "github_add_code", "github_secrets"],
           game="every `agent run` commits to a branch in ~/company/product/code",
-          yours="the spec and the first page of your exam planner, safe on GitHub"),
+          yours="your spec on one page and your first web page, safe on GitHub",
+          example="the spec of the sealed letter, and a page that shows its three steps"),
     Stage(3, "Directing agents", "A film director: you don't act, you make sure everyone knows the scene.",
           "Get good work from coding agents on purpose, not by luck.",
           "Clear goals, the right context, small steps, limits on what may be touched.",
@@ -161,33 +175,40 @@ STAGES = [
                  "worktrees", "token"],
           sources=["cc_quickstart", "cc_memory", "cc_best", "cc_permissions", "cc_hooks", "cc_worktrees", "cc_costs", "agent_wipe"],
           game="`spec`, `agent run`, `upgrade`: the same skills, with consequences",
-          yours="agents that know SPEC.md, can't touch your secrets, and build two pages at once"),
+          yours="agents that know your SPEC.md, can't touch your secrets, and build two pages at once",
+          example="one agent writes who makes the planner, the other how to write a letter to yourself"),
     Stage(4, "Trusting the work", "A vault with two keys: the one who does the work is not the one who checks it.",
           "Know that work is right without redoing it.", "Evidence over claims: diffs, tests, automatic checks.",
           "a test runner, GitHub Actions, security review", game="`review`, tests.log, `upgrade tests`, `upgrade ci`",
-          yours="tests for the four cases of 'What opens': no letter may open too early, and none may stay shut by mistake"),
+          yours="a test for every rule and promise in your spec, the awkward cases first",
+          example="the four cases of 'What opens': no letter may open too early, and none may stay shut by mistake"),
     Stage(5, "The product", "A restaurant: dining room (page), waiter (API), kitchen (server), pantry (database).",
           "Understand every part of a small web product, so you can direct the building of it.",
           "Request and response; one source of truth for data; never trust input.", "HTTP and curl, SQL and Postgres (Supabase)",
-          yours="exams, days and letters in a database; a sealed letter never leaves the server"),
+          yours="everything your product must remember in a database, and private data that never leaves the server",
+          example="exams, days and letters are stored; a sealed letter is never sent to the screen"),
     Stage(6, "Going live", "A theatre: you rehearse on a stage before the audience comes in.",
           "Put it on the internet, and take a bad version back in a minute.",
           "Test and live are separate; secrets are not code; every release can be undone.", "Vercel, environment variables, a domain",
-          yours="the planner on its own address, for you and the first strangers who come from your videos"),
+          yours="your product on its own address, for you and the first strangers",
+          example="students who saw a short video can try the planner"),
     Stage(7, "Money and customers", "A shop till: it must be right every time, also when the queue is long.",
           "Take payments, send email, and see what people do.",
           "Machines send messages twice or late: plan for it. Collect only the data you need.",
           "Stripe (test mode first), webhooks, a mail service, analytics", game="`price`, `growth`, `metrics`",
-          yours="find out what students would pay for, and let friends lock in a letter for you"),
+          yours="find out what your users would pay for, and take the first payment",
+          example="would students pay to let friends lock in a letter for them?"),
     Stage(8, "Keeping it alive", "A ship's watch: someone, or something, is always awake.",
           "Find out before your customers do, and recover.", "A backup you never restored is a hope, not a backup.",
           "logs, error tracking, alerts, tested backups, spending limits", game="incidents, `fix`",
-          yours="backups you have really restored: nobody may ever lose a letter"),
+          yours="backups you have really restored: nobody may lose what they trusted you with",
+          example="no letter is ever lost"),
     Stage(9, "Autopilot", "A pilot: the plane flies itself, and you still decide where to land.",
           "Let routine work run by itself, with you at the points that matter.",
           "Automate what you understand; keep a human where it can't be undone.",
           "scripts, schedules, unattended agents, approval steps",
-          yours="the daily reminder and the comeback plan start by themselves"),
+          yours="the work you repeat every day starts by itself, and asks you when it matters",
+          example="the daily reminder and the comeback plan start by themselves"),
 ]
 MISSIONS = {m.id: m for st in STAGES for m in st.missions}
 
@@ -198,6 +219,18 @@ def progress(profile, st: Stage) -> dict:
             "drills": sum(bool(profile.mechanics.get("challenge_" + d)) for d in st.drills), "drills_total": len(st.drills),
             "ideas": sum(profile.term_status(x) in ("practiced", "mastered") for x in st.ideas), "ideas_total": len(st.ideas),
             "missions": sum(m.id in profile.course for m in st.missions), "missions_total": len(st.missions)}
+
+
+def tailored(profile, mission: RealMission) -> RealMission:
+    """The mission as this learner should see it: about their own product, if they have one."""
+    if mission.tailor and product.chosen(profile) == "own":
+        return mission.tailor(mission, profile.product)
+    return mission
+
+
+def must_ask(profile, mission: RealMission) -> bool:
+    """Does this mission need to know what the learner is building, and has nobody asked yet?"""
+    return bool(mission.tailor) and not product.chosen(profile)
 
 
 def next_mission(profile) -> RealMission | None:

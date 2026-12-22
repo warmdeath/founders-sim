@@ -36,7 +36,7 @@ Non-negotiables from the spec:
 pip install -r requirements.txt
 python3 -m founders_sim            # play (continues a save)
 python3 -m founders_sim --new --seed 3
-python3 -m pytest                  # 142 tests, about 15 seconds
+python3 -m pytest                  # 148 tests, about 15 seconds
 python3 -m founders_sim --web      # browser UI on http://localhost:8765
 ```
 
@@ -70,6 +70,7 @@ founders_sim/
     bash_lessons.py   the terminal curriculum: 51 lessons (38 shell, 13 git) + man pages (data)
     git_lessons.py    text of the 13 git lessons (added to LESSONS by bash_lessons.py)
     roadmap.py        THE COURSE: 9 stages; lessons + drills here, missions on the player's own computer (`course`)
+    product.py        what the learner builds in the course: their own product or the example (the exam planner)
     roadmap_types.py  RealMission + the small functions that check a pasted proof
     drills.py         four git disasters in practice repositories (challenges g1-g4, `course drill g1`)
     agent_drills.py   six drills on directing agents (d1-d6): rules and guard scripts are really tried out by the check
@@ -149,9 +150,10 @@ for files just read, and advances tutorial missions.
 - The course: a stage is `ready` only when it has real missions; otherwise it says 'planned'. Never let the game look at the real
   disk. Proof is one pasted line without private data, better one the game can compute (a git id); store only that it is done. Check
   tool instructions against official docs and add them to `sources.py`. In steps, notes go after `# ` so a copied line still runs.
-- The course is for any solo founder; the exam planner is one learner's product and the worked example (HANDOFF.md, "Next" item 1).
-- The learner's real product is an exam planner with a sealed letter: `learn/product_spec.md` (pasted in mission 2.5) is its spec, and
-  `Stage.yours` says what each stage does for it. Build new missions around it. Never commit the learner's own exam dates or letters.
+- The course is for any solo founder's product; the exam planner is only the worked example (`learn/product_spec.md`). `Stage.yours` is a
+  general sentence, `Stage.example` the same for the planner. Write a new mission so that it works for any product; if its text or files
+  must name the product, write it for the example and add `tailor=` for the learner's own (`roadmap.tailored`). The game then asks once,
+  before the first such mission. The proof must never depend on the product (test). Never commit a learner's own dates, letters or plans.
 - A drill explains itself: `why_not(s, answer)` returns the first thing still wrong ("" = solved), dangerous things first; `after` is the
   takeaway. Files a mission gives to paste are tested in real bash too. Claude Code changes often: re-check stage 3 against its docs
   (the `cc_*` sources) and `claude --help` when bumping `sources.CHECKED`.

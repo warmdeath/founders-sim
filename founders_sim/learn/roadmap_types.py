@@ -15,6 +15,8 @@ class RealMission:
     ask: str                             # what to paste back
     check: Callable[[str], str]          # pasted text -> "" if right, else what is wrong
     files: tuple = ()                    # ((path, content), ...) to paste into an editor
+    example: str = ""                    # a finished one to look at, not to paste
+    tailor: Callable[["RealMission", dict], "RealMission"] | None = None    # rewrites it for the learner's own product
 
 
 def equals(right: str, help_text: str) -> Callable[[str], str]:
