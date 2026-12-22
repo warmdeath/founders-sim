@@ -306,7 +306,7 @@ details of the 2026 Smart&Start decree, and the exact Official Journal dates of 
 ## The course and git (stages 2 and 3 of 9)
 
 The learner asked for "everything that makes a solo founder's workflow with today's AI tools work, nose to tail", as a course that is
-half simulator, half real project. `learn/roadmap.py` holds nine stages. Built so far: stage 1 (simulator half), stage 2 (git) and
+half simulator, half real project. `learn/roadmap.py` holds nine stages. Built so far: stage 1 (the workbench), stage 2 (git) and
 stage 3 (directing agents) in full. Stages 4-9 are shown as planned.
 
 Decisions:
@@ -350,3 +350,19 @@ player out, buttons failing after `cd`, old run's files in a new run, Tab and Up
   `grep -n '^?' SPEC.md` lists what is still open. The game does not judge the answers, because it never sees them.
 - **What is stored**: name, audience and one sentence, in the learner profile (so also in the private sync repository, if set up).
 - **Older profiles**: whoever had finished 2.5 got the planner's spec there, so they keep the planner and are not asked.
+
+## Stage 1: the workbench (December 2026)
+
+- **It does not install a system.** Whoever can open `course 1.1` already has a working terminal, so installing is the README's job
+  (it had no Mac part; now it does) and stage 1 puts tools within reach: keys, package manager, editor, shortcut, script, tmux.
+- **Windows and Mac.** Mission 1.1 asks for `uname -sr`; from then on every mission shows only that computer's steps. Before that both
+  are shown, with a label. A new computer: do 1.1 again. The profile stores one word (windows, mac or linux).
+- **The # problem.** Our steps carry notes after `#`. In a Mac's zsh that is not a comment by default: `git log   # note` fails, and
+  `git status   # note` quietly answers about other files. Mission 1.1 switches comments on; other missions point to it until it is done.
+- **VS Code next to nano.** Reading what agents changed is the main work, and that needs old and new side by side.
+- **The Homebrew line is not copied into the game.** The mission sends you to brew.sh: a line that downloads and runs a program should
+  come from its own site, and ours could go out of date.
+- **Nobody is sent back.** "Next" stays in the stage you reached; skipped missions come up again when the rest is done.
+- **Checked**: the lines of 1.1, 1.5 and 1.6 run in real bash and real zsh (Linux builds of both) in a test; Ctrl+C and tmux were tried in
+  a live terminal. **Not checked**: the installers (VS Code, Homebrew, python.org, Apple's tools) and anything on real Windows or a real
+  Mac. The official pages could not be opened from the build machine; their content was read through web search, so walk these steps once.

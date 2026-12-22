@@ -22,7 +22,9 @@ Nothing you type in the game can touch your real computer: every command works o
 
 ---
 
-## Lesson 0: setting up (Windows) — your first real terminal commands
+## Lesson 0: setting up — your first real terminal commands
+
+**On a Mac?** Go to [On a Mac](#on-a-mac). The steps below are for Windows.
 
 The game runs in Linux. On Windows you get Linux through **WSL** (Windows Subsystem for Linux): a real
 Ubuntu running inside Windows. Everything below is typed, not clicked — that is the point. Each step
@@ -228,6 +230,55 @@ python3 -m founders_sim
 
 To get the newest version of the game later, run `git pull` inside the folder.
 
+### On a Mac
+
+Your Mac already has a terminal and a shell very much like Ubuntu's. Two things are missing: `git` and a newer Python.
+Budget about 20 minutes. (These steps follow the official documentation; they have not been tried on a real Mac yet.)
+
+1. Press `Cmd+Space`, type `Terminal`, press Enter. Copy is `Cmd+C`, paste is `Cmd+V`. `Ctrl+C` (not Cmd) stops a running program.
+2. Install Apple's command line tools, which contain `git`. A window opens; click **Install** and wait until it is done.
+
+   ```bash
+   xcode-select --install
+   ```
+
+3. Install Python from [python.org/downloads](https://www.python.org/downloads/): download the macOS installer and click through it.
+   Then open the new **Python** folder in Applications and double-click **Install Certificates.command**.
+   (macOS has a `python3` of its own, but that one is for Apple's tools and too old for the game. Leave it where it is.)
+4. Open a **new** terminal window and check. You need 3.10 or newer; 3.9 means you are still seeing Apple's.
+
+   ```bash
+   python3 --version
+   ```
+
+5. Download the game into your home folder:
+
+   ```bash
+   cd ~ && git clone https://github.com/warmdeath/founders-sim.git
+   ```
+
+   ```bash
+   cd founders-sim
+   ```
+
+6. Create the virtual environment and install the packages (what these lines do: step 6 of the Windows part):
+
+   ```bash
+   python3 -m venv .venv
+   ```
+
+   ```bash
+   source .venv/bin/activate
+   ```
+
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+7. Make the window wide, and [play](#7-play).
+
+Once you play, `course 1.1` sets up the rest of your computer.
+
 ## Playing
 
 | Key / command | What it does |
@@ -241,7 +292,7 @@ To get the newest version of the game later, run `git pull` inside the folder.
 | `videos` | hand-picked videos and interactive pages (`videos safe`, `videos pipe`) |
 | `growth` | where customers come from and why they leave |
 | `next` | end the week |
-| `course`, `course 2`, `course 2.1` | the nine-stage course: lessons and drills here, missions on your own laptop (stages 2, git, and 3, directing agents with Claude Code, are complete; the others are marked as planned) |
+| `course`, `course 2`, `course 2.1` | the nine-stage course: lessons and drills here, missions on your own laptop, Windows or Mac (stages 1, your computer, 2, git, and 3, directing agents with Claude Code, are complete; the others are marked as planned) |
 | `course product`, `course example` | what you are building in the course (your own idea, or the exam planner as practice), and the example's finished one-page spec |
 | `cd ~/company/product/code`, `git log --oneline --graph` | your product's code: a git repository where every agent run is a branch |
 | `notebook`, `glossary` | everything you have learned / the whole curriculum, with a progress bar per subject (`glossary agents` shows one) |

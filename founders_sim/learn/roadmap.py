@@ -22,7 +22,8 @@ from ..shell.gitcore import _tree_bytes, blob_id, object_id
 from .agent_missions import AGENT_MISSIONS
 from .bash_lessons import LESSONS
 from . import product
-from .roadmap_types import RealMission, equals, matches
+from .roadmap_types import On, RealMission, equals, machine_of, matches, steps_for
+from .workbench_missions import WORKBENCH_MISSIONS
 
 README_TEXT = "# My product\n"
 HELLO = "hello founder\n"
@@ -123,7 +124,8 @@ SAFETY_MISSIONS = [
         ["cd ~/my-product && nano SPEC.md      # paste the file below: the exam planner on one page. Change what you disagree with",
          'git add SPEC.md && git commit -m "Write down what we build"', "git switch -c home-page",
          "Create index.html: the page described in SPEC.md under 'First page'. Write it, or let your agent write it from that file.",
-         "Open it in your browser. (From Ubuntu on Windows:  explorer.exe index.html )",
+         On("windows", "explorer.exe index.html      # opens it in your browser"), On("mac", "open index.html      # opens it in your browser"),
+         On("linux", "xdg-open index.html      # opens it in your browser"),
          'git add index.html && git commit -m "Add home page"',
          "git diff main...home-page      # read every line; ask the agent about any you don't understand",
          "git switch main      # index.html vanishes: it lives on the other branch", "git merge --no-ff --no-edit home-page",
@@ -156,8 +158,10 @@ SAFETY_MISSIONS = [
 STAGES = [
     Stage(1, "The workbench", "A carpenter's bench: every tool in reach, nothing in the way.",
           "Move around a computer by typing, and set up your own machine so that agents can work on it.",
-          "Programs are files; they read text and write text, and you can chain them.", "bash, Ubuntu (WSL) or macOS, tmux, a package manager",
-          lessons=[x for x in LESSONS if not x.startswith("git_")], game="`challenges`, `man`"),
+          "Programs are files; they read text and write text, and you can chain them.", "bash or zsh, Ubuntu (WSL) or macOS, apt or Homebrew, VS Code, tmux",
+          lessons=[x for x in LESSONS if not x.startswith("git_")], missions=WORKBENCH_MISSIONS, game="`challenges`, `man`",
+          sources=["wsl_files", "wsl_idle", "vscode_wsl", "vscode_mac", "brew_install", "brew_tiers", "macports", "icloud_desktop", "zsh_comments", "tmux_start"],
+          yours="a computer where your product has its place, and starting work takes one word"),
     Stage(2, "The safety net", "A climber's rope: you dare the hard move because a fall is cheap.",
           "Save, compare, undo and branch without fear, and know what git does underneath.",
           "Snapshots named by their content. Work on a branch, look, then merge.", "git, GitHub",
@@ -222,10 +226,10 @@ def progress(profile, st: Stage) -> dict:
 
 
 def tailored(profile, mission: RealMission) -> RealMission:
-    """The mission as this learner should see it: about their own product, if they have one."""
+    """The mission as this learner should see it: about their own product, for their own computer."""
     if mission.tailor and product.chosen(profile) == "own":
-        return mission.tailor(mission, profile.product)
-    return mission
+        mission = mission.tailor(mission, profile.product)
+    return replace(mission, steps=steps_for(mission.steps, profile.machine))
 
 
 def must_ask(profile, mission: RealMission) -> bool:
@@ -234,12 +238,17 @@ def must_ask(profile, mission: RealMission) -> bool:
 
 
 def next_mission(profile) -> RealMission | None:
-    return next((m for m in MISSIONS.values() if m.id not in profile.course), None)
+    """The next one to do. Whoever is already further on is not sent back to an earlier stage."""
+    todo = [m for m in MISSIONS.values() if m.id not in profile.course]
+    reached = max((int(mid.split(".")[0]) for mid in profile.course), default=1)
+    return next((m for m in todo if int(m.id.split(".")[0]) >= reached), todo[0] if todo else None)
 
 
 def finish(profile, mission: RealMission, pasted: str) -> str:
     """Check the proof. Returns "" and records the mission, or says what is wrong."""
     problem = mission.check(pasted.strip()) if pasted.strip() else "Nothing pasted."
+    if not problem and mission.id == "1.1":
+        profile.machine = machine_of(pasted)                # also when done again, on another computer
     if not problem and mission.id not in profile.course:
         profile.course.append(mission.id)
     return problem
