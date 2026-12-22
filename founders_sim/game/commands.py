@@ -12,12 +12,13 @@ from __future__ import annotations
 import textwrap
 
 from rich.console import Group
+from rich.markup import escape as rich_escape
 from rich.table import Table
 from rich.text import Text
 
 from ..vfs import COMPANY, VFSError
 from ..shell.interpreter import Ctx, Shell
-from ..learn import notebook, missions, roadmap, situations
+from ..learn import notebook, missions, product, roadmap, situations
 from ..learn.terms import TERMS
 from ..learn.bash_lessons import LESSONS
 from ..learn.subjects import SUBJECTS, manual_section, tag
@@ -188,16 +189,24 @@ def cmd_course(ctx: Ctx):
         return course_drill(ctx, s, args[1] if len(args) > 1 else "")
     if args[0] == "done":
         return course_done(ctx, s, args[1] if len(args) > 1 else "", " ".join(args[2:]))
+    if args[0] == "product" and args[1:] in ([], ["change"]):
+        return course_product(ctx, s, change=len(args) > 1)
+    if args[0] == "example":
+        ctx.out(product.SPEC_TEXT)
+        return 0
     if args[0] in roadmap.MISSIONS:
         return course_mission(ctx, s, roadmap.MISSIONS[args[0]])
     if args[0].isdigit() and 1 <= int(args[0]) <= len(roadmap.STAGES):
         return course_stage(ctx, s, roadmap.STAGES[int(args[0]) - 1])
-    return usage(ctx, "course [stage | mission | done <mission> | drill <drill>]    for example: course 2, course 2.1, course drill g1")
+    return usage(ctx, "course [stage | mission | done <mission> | drill <drill> | product [change] | example]    for example: course 2, course 2.1, course drill g1")
 
 
 def course_overview(ctx: Ctx, s: Session) -> int:
     ctx.line("The course: from your laptop to a company that runs by itself.")
-    ctx.line("Half in this simulator, half on your own computer, building one small real product.\n")
+    ctx.line("Half in this simulator, half on your own computer, building one small real product.")
+    if product.chosen(s.profile):
+        ctx.line(f"You are building: {product.current(s.profile)['name']}   (course product)")
+    ctx.line()
     for st in roadmap.STAGES:
         p = roadmap.progress(s.profile, st)
         parts = [f"{p[k]}/{p[k + '_total']} {k}" for k in ("lessons", "ideas", "drills", "missions") if p[k + "_total"]]
@@ -217,7 +226,8 @@ def course_stage(ctx: Ctx, s: Session, st) -> int:
     from ..learn.sources import SOURCES
     p = s.profile
     ctx.line(f"Stage {st.n}: {st.title}\n")
-    for label, text in (("Picture", st.picture), ("Goal", st.goal), ("Lasts", st.lasts), ("Tools now", st.tools), ("In game", st.game), ("Yours", st.yours)):
+    for label, text in (("Picture", st.picture), ("Goal", st.goal), ("Lasts", st.lasts), ("Tools now", st.tools), ("In game", st.game), ("Yours", st.yours),
+                        ("Example", st.example and "the exam planner: " + st.example)):
         if text:
             _para(ctx, label, text)
     if st.state == "planned":
@@ -247,7 +257,48 @@ def course_stage(ctx: Ctx, s: Session, st) -> int:
     return 0
 
 
+def course_product(ctx: Ctx, s: Session, change: bool = False) -> int:
+    """`course product`: what the learner is building. Asks when it is not known yet."""
+    if change or not product.chosen(s.profile):
+        return 0 if ask_product(s) else 1
+    now = product.current(s.profile)
+    for label, field in (("Building", "name"), ("For", "who"), ("It does", "what")):
+        _para(ctx, label, now[field])
+    if product.chosen(s.profile) == "example":
+        ctx.line("\nThis is the course's example. Do you have an idea of your own?  course product change")
+    else:
+        ctx.line("\nChange it:  course product change")
+    return 0
+
+
+def ask_product(s: Session) -> bool:
+    """Ask once what they are building; the missions then talk about that. False = stopped halfway, nothing changed."""
+    pick = s.io.choose("What are you building in this course? You can change it later.",
+                       ["An idea of my own (three short questions)",
+                        "The exam planner, the course's example (also good if you have no idea yet)"])
+    if pick == 1:
+        product.use_example(s.profile)
+    else:
+        answers = {}
+        for field, question, _ in product.QUESTIONS:
+            answers[field] = s.io.ask(question)
+            if not answers[field].strip():
+                s.note("Nothing saved. When you know more:  `course product change`")
+                return False
+        product.use_own(s.profile, answers)
+    s.profile.save()
+    s.good("You are building: " + rich_escape(product.current(s.profile)["name"]))
+    stale = [text for mid, text in (("2.5", "SPEC.md (`course 2.5`)"), ("3.2", "the first lines of CLAUDE.md (`course 3.2`)"))
+             if mid in s.profile.course]
+    if stale:
+        s.note("Your finished missions stay finished. In ~/my-product, update " + " and ".join(stale) + ".")
+    return True
+
+
 def course_mission(ctx: Ctx, s: Session, m) -> int:
+    if roadmap.must_ask(s.profile, m) and not ask_product(s):
+        return 1
+    m = roadmap.tailored(s.profile, m)
     done = m.id in s.profile.course
     ctx.line(f"Mission {m.id}: {m.title}{'   ✔ done' if done else ''}\nIn your REAL terminal, not here. Leave the game open and use a second window.\n")
     _para(ctx, "Why", m.why)
@@ -1115,11 +1166,11 @@ GAME_MAN = {
     "notebook": ("notebook - the Founder's Notebook", "notebook | notebook <term> | notebook search <text>   (alias: nb)",
                  "Everything you've been taught in this run. Entries are also files in ~/company/notebook."),
     "course": ("course - nine stages, half here, half on your own laptop",
-               "course | course <stage> | course <mission> | course done <mission> | course drill <drill>   (alias: roadmap)",
+               "course | course <stage> | course <mission> | course done <mission> | course drill <drill> | course product [change] | course example   (alias: roadmap)",
                "The road from a laptop to a company that runs by itself. Each stage has lessons and drills in this simulator, and "
                "missions in your REAL terminal that build one small real product. `course 2.1` shows a mission; when it is done, "
                "`course done 2.1` asks you to paste one line as proof. The game cannot see your computer and does not keep what you "
-               "paste. Never paste passwords or keys. `course drill g1` (git) or `course drill d1` (directing agents) sets up a small disaster to practise on."),
+               "paste. Never paste passwords or keys. `course drill g1` (git) or `course drill d1` (directing agents) sets up a small disaster to practise on. `course product` says what you are building: your own idea, or the exam planner that serves as the example. Those three answers stay in your profile. `course example` prints the example's one-page spec."),
     "glossary": ("glossary - curriculum map", "glossary [terminal|agents|startup]   (alias: gl)",
                  "Your progress in each of the three subjects, then every term by stage, coloured by mastery across all your "
                  "runs. Name a subject to see only that one."),
@@ -1182,7 +1233,7 @@ def _complete_table(s: Session) -> dict:
         "mna": lambda: ["explore", "show", "negotiate", "accept", "decline"],
         "map": lambda: ["1", "2", "3", "4", "5", "6", "7", "sources"],
         "glossary": lambda: list(SUBJECTS),
-        "course": lambda: ["done", "drill", *"123456789", *roadmap.MISSIONS, *(d for st in roadmap.STAGES for d in st.drills)],
+        "course": lambda: ["done", "drill", "product", "change", "example", *"123456789", *roadmap.MISSIONS, *(d for st in roadmap.STAGES for d in st.drills)],
         "git": lambda: _git_words(s),
         "lab": lambda: list(LABS), "videos": lambda: sorted({t for v in VIDEOS.values() for t in v.terms + v.lessons}),
         "idea": lambda: ["pick"],

@@ -339,3 +339,14 @@ Ideas: let a bug count as fixed when the player repairs it by hand on the agent'
 Nine, all fixed with tests or a browser check: spec editor (blank after creating a spec, stale after terminal edits, agents run on the old
 text, edits lost), text in [brackets] swallowed, a finished run that came back and counted twice, reload during a question locked the
 player out, buttons failing after `cd`, old run's files in a new run, Tab and Up arrow never counted.
+
+## The course works for any product (December 2026)
+
+- **Asked once, late.** The course asks what you are building just before mission 2.5, the first one that needs it. The git
+  basics before it work without an idea, and a question you can't answer yet is a reason to stop.
+- **"No idea yet" is a real answer.** You practise with the exam planner and switch later with `course product change`. Finished
+  missions stay finished; the game says which files in `~/my-product` to update.
+- **The game asks, the learner writes.** Mission 2.5 gives a page of questions, not a generated spec: deciding is the skill.
+  `grep -n '^?' SPEC.md` lists what is still open. The game does not judge the answers, because it never sees them.
+- **What is stored**: name, audience and one sentence, in the learner profile (so also in the private sync repository, if set up).
+- **Older profiles**: whoever had finished 2.5 got the planner's spec there, so they keep the planner and are not asked.

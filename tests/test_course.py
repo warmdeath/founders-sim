@@ -3,7 +3,7 @@ import json
 import subprocess
 
 from founders_sim.game import agents, codebase
-from founders_sim.learn import agent_drills, agent_missions, roadmap
+from founders_sim.learn import agent_drills, agent_missions, product, roadmap
 from founders_sim.learn.bash_lessons import LESSONS
 from founders_sim.learn.missions import BY_ID
 from founders_sim.learn.profile import Profile
@@ -33,7 +33,7 @@ def test_course_data_is_complete():
         assert all(BY_ID[d].setup for d in st.drills) and all(x in SOURCES for x in st.sources)
         assert st.picture and st.goal and st.lasts and st.state in ("ready", "sim only", "planned")
         assert all(x in TERMS for x in st.ideas) and [m.id for m in st.missions] == [f"{st.n}.{i}" for i in range(1, len(st.missions) + 1)]
-    assert "sealed letter" in roadmap.SPEC_TEXT and all(st.yours for st in roadmap.STAGES[1:])
+    assert all(st.yours and st.example for st in roadmap.STAGES[1:])
     assert set(gitcmd.LESSON_OF.values()) | {"git_conflict"} == {x for x in LESSONS if x.startswith("git_")}
 
 
@@ -79,6 +79,73 @@ def test_course_screens():
         assert run(s, f"course {i}").startswith(f"Stage {i}")
     assert "no such drill" in run(s, "course drill zz") and "no such mission" in run(s, "course done 9.9")
     assert "course" in run(s, "tutor") and "2.1" in s.shell.entity_completers["course"]()
+
+
+# ------------------------------------------------------ the learner's product
+MINE = {"name": "Boat Club [beta]", "who": "small rowing clubs", "what": "Members book a boat, and nobody books the same one twice."}
+
+
+def test_the_course_asks_once_and_then_talks_about_your_product():
+    s = make_session()
+    assert "building" not in run(s, "course 2.1").split("Why")[0] and not s.io.asked      # no question before it is needed
+    s.io.answers = ["idea of my own", *MINE.values()]
+    out = run(s, "course 2.5")
+    assert "Boat Club [beta]" in out and "Mission 2.5" in out and len(s.io.asked) == 4
+    assert "# Boat Club [beta]\n\nMembers book" in out and "## Who it is for\nsmall rowing clubs\n?" in out
+    assert "exam planner answers it" in out and "letter" not in out                        # the example is offered, not pushed
+    assert MINE["what"] in run(s, "course 3.2") and "seal a letter" not in run(s, "course 3.2")
+    assert len(s.io.asked) == 4 and Profile.load().product == MINE                         # asked once, remembered in the next run
+    assert "Boat Club [beta]" in run(s, "course") and "rowing clubs" in run(s, "course product")
+    assert run(s, "course example") == product.SPEC_TEXT
+
+
+def test_no_idea_yet_practises_with_the_planner_and_can_switch():
+    s = make_session(answers=[1])
+    assert "The sealed letter" in run(s, "course 2.5") and len(s.io.asked) == 1
+    assert product.chosen(s.profile) == "example" and product.SPEC_TEXT in run(s, "course 2.5")
+    s.profile.course += ["2.5", "3.2"]
+    s.io.answers = [0, *MINE.values()]
+    out = run(s, "course product change")
+    assert "SPEC.md" in out and "CLAUDE.md" in out and s.profile.course == ["2.5", "3.2"]
+    assert product.chosen(s.profile) == "own"
+
+
+def test_stopping_halfway_changes_nothing():
+    s = make_session(answers=[0, "Boat Club", "  "])
+    assert "Nothing saved" in run(s, "course 2.5") and s.shell.last_status == 1 and s.profile.product == {}
+    product.use_own(s.profile, MINE)
+    s.io.answers = [0, "Other", ""]
+    run(s, "course product change")
+    assert s.profile.product == MINE
+
+
+def test_a_learner_who_started_with_the_planner_loses_nothing():
+    old = Profile(course=["2.1", "2.2", "2.3", "2.4", "2.5"])                              # a profile from before the question existed
+    s = make_session(profile=old)
+    assert "seal a letter" in run(s, "course 3.2") and product.SPEC_TEXT in run(s, "course 2.5") and not s.io.asked
+    assert "The sealed letter" in run(s, "course product") and len(old.course) == 5
+
+
+def test_the_example_stays_out_of_missions_about_your_own_product():
+    p = Profile(product=dict(MINE))
+    for m in roadmap.MISSIONS.values():
+        mine = roadmap.tailored(p, m)
+        text = " ".join([mine.title, mine.why, mine.ask, *mine.steps, *(c for _, c in mine.files)])
+        assert "letter to" not in text and "seal" not in text, m.id
+        assert mine.check is m.check                                                       # the proof does not depend on the product
+    for st in roadmap.STAGES:
+        assert not any(w in st.yours for w in ("exam", "letter", "planner", "student")), st.n
+
+
+def test_open_questions_in_the_spec_can_be_found_with_grep(tmp_path):
+    text = product.spec_for(MINE)
+    assert not any(w in text for w in ("NAME", "WHAT", "WHO"))
+    (tmp_path / "SPEC.md").write_text(text)
+    line = next(x.split("      #")[0] for x in roadmap.tailored(Profile(product=dict(MINE)), roadmap.MISSIONS["2.5"]).steps if x.startswith("grep"))
+    s = make_session()
+    s.fs.write(HOME + "/SPEC.md", text)
+    real = subprocess.run(["bash", "-c", line], cwd=tmp_path, capture_output=True, text=True).stdout
+    assert run(s, "cd ~", line).strip() == real.strip() and real.count("\n") == text.count("\n?") > 8
 
 
 # ------------------------------------------------------------------- drills
@@ -293,3 +360,10 @@ def test_course_in_the_browser_data():
     r.start("new", None, seed=4)
     data = snapshot(r.session, r)["course"]
     assert data["next"] == "2.1" and len(data["stages"]) == 9 and len(data["stages"][1]["missions"]) == 7
+    spec = data["stages"][1]["missions"][4]
+    assert data["product"] == {"kind": ""} and spec["asks_product"] and not data["stages"][1]["missions"][0]["asks_product"]
+    r.session.profile.product = dict(MINE)
+    data = snapshot(r.session, r)["course"]
+    spec = data["stages"][1]["missions"][4]
+    assert data["product"]["name"] == MINE["name"] and not spec["asks_product"]
+    assert spec["example"] == product.SPEC_TEXT and "small rowing clubs" in spec["files"][0]["content"]

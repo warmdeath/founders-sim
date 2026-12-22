@@ -32,7 +32,7 @@ Two rules follow:
   the fundamentals as well as the details.
 - The course is half simulator, half real project, laid out as a roadmap with missions.
 - The first product is an exam planner with a sealed letter: lock in, climb, claim. App in English, first users from
-  short organic videos, no ads. The one-page spec is `founders_sim/learn/product_spec.md`.
+  short organic videos, no ads. Its one-page spec, now the course's example, is `founders_sim/learn/product_spec.md`.
 - How to work with them: ask when something is ambiguous; analogies help; never lower the goal, find another way to it.
   They had used git a little before the course, with nothing online.
 
@@ -42,31 +42,23 @@ Two rules follow:
 - The course (`course`, 9 stages). **Ready: stage 2** (git: 13 lessons, 4 drills, real missions) and **stage 3**
   (directing agents: 6 drills, missions 3.1-3.7). Stages 1 and 4-9 are only planned; their ideas are in `learn/roadmap.py`.
 - A real git model on the virtual filesystem, tested against real git, including `git worktree`.
-- 142 tests, green at the last run.
+- The course works for any product: it asks once what you are building (`learn/product.py`), and the exam planner is the example.
+- 148 tests, green at the last run.
 
 **Not tried end to end on a real computer:** missions 2.7 (GitHub login) and 3.1-3.7 (Claude login). The files they give
 to paste were tested; the logins were not.
 
-**Branches:** PR #3 (the game and web UI) is merged. PR #4 (labels, course stages 2-3, web fixes) holds everything since;
-merge it before starting new work, then branch from `main`.
+**Branches:** PR #3 (the game and web UI) and PR #4 (labels, course stages 2-3, web fixes) are merged. "The course works for any
+product" is the pull request after them; merge it before starting new work, then branch from `main`.
 
 ## Next, in this order
 
-1. **Make the course work for any product.** Today the exam planner is written into it, so another founder would be
-   building someone else's idea:
-   - `learn/roadmap.py`: `SPEC_TEXT` gives everybody this spec in mission 2.5; every `Stage.yours` names the planner;
-   - `learn/agent_missions.py` and `web/static/app.js` ("In your exam planner") name it too, and `tests/test_course.py`
-     checks it; `CLAUDE.md` tells agents to build missions around it.
-
-   Direction: ask "what are you building?" once (name, who it is for, one sentence) and keep it in the learner profile.
-   Mission 2.5 then helps them write *their own* one-page spec, with the planner as the example to read. `Stage.yours`
-   becomes a general sentence plus the example. A learner who already started with the planner must lose nothing.
-2. **Stage 1, the workbench:** missions to set up a real computer (terminal, editor, keys, folders).
-3. **Stages 4-9 in order:** trusting the work, the product, going live, money and customers, keeping it alive, autopilot.
+1. **Stage 1, the workbench:** missions to set up a real computer (terminal, editor, keys, folders).
+2. **Stages 4-9 in order:** trusting the work, the product, going live, money and customers, keeping it alive, autopilot.
    Build each one just before the learner reaches it, so it fits what really happened in the stage before.
-4. Older ideas: `REVIEW.md` section 7 (idea 3, a git layer, is done). Open balance issues: end of `PLAYTEST.md`.
+3. Older ideas: `REVIEW.md` section 7 (idea 3, a git layer, is done). Open balance issues: end of `PLAYTEST.md`.
 
-The learner has little time before February, so expect no missions done until then. Item 1 needs almost none of their time.
+The learner has little time before February, so expect no missions done until then. Building item 1 needs almost none of their time.
 
 ## What the first real customer taught us
 
@@ -81,7 +73,7 @@ From making a quick prototype of the planner with the learner. Useful for the co
 ## Prompt to paste in a new founders-sim session
 
 > Continue **founders-sim** (repo `warmdeath/founders-sim`), a terminal and browser game that teaches solo founders bash,
-> working with AI agents, and startup and finance language. Read `HANDOFF.md` first, then `CLAUDE.md`. Check whether PR #4 is
-> merged. Then start with item 1 of "Next": make the course work for any product, with the exam planner as the example.
+> working with AI agents, and startup and finance language. Read `HANDOFF.md` first, then `CLAUDE.md`. Check that no
+> pull request is still open. Then start with item 1 of "Next": the missions of stage 1, the workbench.
 > Show me the plan before you build, ask me when a choice is mine, and keep the tests green. The exam planner itself has
 > its own session: don't work on it here.
