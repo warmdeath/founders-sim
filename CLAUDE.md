@@ -7,6 +7,9 @@ playtest found, what was fixed, and what is still open - check it before changin
 
 ## Goal
 
+**Built for one person, its owner ("the learner"), who is the player described in `SPEC.md`.** Shipping it to others is a maybe-later that only
+they decide: choose work by what helps them learn now, and don't propose or build things for other users.
+
 A terminal (and browser) game that teaches an 18-year-old Italian solo founder three things at once: real bash, agentic-AI
 working practices, and the vocabulary of startups / VC / corporate finance. **Learning tool first, game
 second.** The player controls everything through a simulated bash shell over a virtual filesystem.
@@ -151,11 +154,12 @@ for files just read, and advances tutorial missions.
 - The course: a stage is `ready` only when it has real missions; otherwise it says 'planned'. Never let the game look at the real
   disk. Proof is one pasted line without private data, better one the game can compute (a git id); store only that it is done. Check
   tool instructions against official docs and add them to `sources.py`. In steps, notes go after `# ` so a copied line still runs.
-- The course is for any solo founder's product; the exam planner is only the worked example (`learn/product_spec.md`). `Stage.yours` is a
-  general sentence, `Stage.example` the same for the planner. Write a new mission so that it works for any product; if its text or files
-  must name the product, write it for the example and add `tailor=` for the learner's own (`roadmap.tailored`). The game then asks once,
-  before the first such mission. The proof must never depend on the product (test). Never commit a learner's own dates, letters or plans.
-- Missions work on Windows (Ubuntu, bash) and Mac (zsh). A step that differs goes in `On("windows" | "mac" | "linux" | "ubuntu", text)`; read steps
+- Write new missions for the learner's real product, the exam planner (`learn/product_spec.md`), and their computer, Windows with Ubuntu.
+  Other products and Macs already work; keep that working where it is cheap, but it is no reason for extra work. How it works: `Stage.yours`
+  is a general sentence, `Stage.example` the same for the planner. A mission that names the product is written for the planner, with `tailor=`
+  for another one (`roadmap.tailored`); the game asks once, before the first such mission. The proof must never depend on the product (test).
+  The repo is public: never commit the learner's own dates, letters, plans or scores.
+- Existing missions run on Windows (Ubuntu, bash) and Mac (zsh). A step that differs goes in `On("windows" | "mac" | "linux" | "ubuntu", text)`; read steps
   through `roadmap.tailored`, never `mission.steps`. zsh fails on `# notes` until mission 1.1 has set `interactive_comments`. A test checks
   every Mac line with `zsh -n` (skipped without zsh: `apt install zsh`).
 - A drill explains itself: `why_not(s, answer)` returns the first thing still wrong ("" = solved), dangerous things first; `after` is the
