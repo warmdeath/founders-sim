@@ -21,6 +21,7 @@ from ..shell.interpreter import Ctx, Shell
 from ..learn import notebook, missions, product, roadmap, situations
 from ..learn.terms import TERMS
 from ..learn.bash_lessons import LESSONS
+from ..learn.roadmap_types import MACHINES
 from ..learn.subjects import SUBJECTS, manual_section, tag
 from .state import STAGES
 from .scenarios import scenario_of, shown_ideas
@@ -301,6 +302,8 @@ def course_mission(ctx: Ctx, s: Session, m) -> int:
     m = roadmap.tailored(s.profile, m)
     done = m.id in s.profile.course
     ctx.line(f"Mission {m.id}: {m.title}{'   ✔ done' if done else ''}\nIn your REAL terminal, not here. Leave the game open and use a second window.\n")
+    if not s.profile.machine and m.id != "1.1":
+        ctx.line("(On a Mac, do `course 1.1` first: it takes a minute, and lines with a # note fail without it.)\n")
     _para(ctx, "Why", m.why)
     ctx.line()
     for i, step in enumerate(m.steps, 1):
@@ -332,6 +335,8 @@ def course_done(ctx: Ctx, s: Session, mid: str, pasted: str) -> int:
         return 1
     s.profile.save()
     s.good(f"Mission {m.id} done, on a real computer: {m.title}.")
+    if m.id == "1.1":
+        s.note(f"Your computer: {MACHINES[s.profile.machine]}. The missions now show only its steps.")
     following = roadmap.next_mission(s.profile)
     s.note(f"Next: `course {following.id}` - {following.title}" if following else
            "That was the last mission built so far. The next stages are planned.")

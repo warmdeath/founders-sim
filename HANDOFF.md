@@ -39,26 +39,27 @@ Two rules follow:
 ## What exists
 
 - The whole game from `SPEC.md`: shell, agents, customers, funding, debriefs, learner profile, web UI, 18 concept labs.
-- The course (`course`, 9 stages). **Ready: stage 2** (git: 13 lessons, 4 drills, real missions) and **stage 3**
-  (directing agents: 6 drills, missions 3.1-3.7). Stages 1 and 4-9 are only planned; their ideas are in `learn/roadmap.py`.
+- The course (`course`, 9 stages). **Ready: stage 1** (your own computer, Windows and Mac: missions 1.1-1.7), **stage 2**
+  (git: 13 lessons, 4 drills, missions 2.1-2.7) and **stage 3** (directing agents: 6 drills, missions 3.1-3.7). Stages 4-9 are only planned; their ideas are in `learn/roadmap.py`.
 - A real git model on the virtual filesystem, tested against real git, including `git worktree`.
 - The course works for any product: it asks once what you are building (`learn/product.py`), and the exam planner is the example.
-- 148 tests, green at the last run.
+- 154 tests, green at the last run.
 
 **Not tried end to end on a real computer:** missions 2.7 (GitHub login) and 3.1-3.7 (Claude login). The files they give
-to paste were tested; the logins were not.
+to paste were tested; the logins were not. In stage 1 and the README's Mac part, the installers (VS Code, Homebrew, python.org) were never
+run on a real Windows PC or Mac.
 
-**Branches:** PR #3 (the game and web UI) and PR #4 (labels, course stages 2-3, web fixes) are merged. "The course works for any
-product" is the pull request after them; merge it before starting new work, then branch from `main`.
+**Branches:** PR #3 (the game and web UI), PR #4 (labels, course stages 2-3, web fixes) and PR #5 (any product) are merged. Stage 1 is the
+pull request after them; merge it before starting new work, then branch from `main`.
 
 ## Next, in this order
 
-1. **Stage 1, the workbench:** missions to set up a real computer (terminal, editor, keys, folders).
+1. **Let someone walk stage 1** on a real Windows PC and on a real Mac, and fix what they trip over.
 2. **Stages 4-9 in order:** trusting the work, the product, going live, money and customers, keeping it alive, autopilot.
    Build each one just before the learner reaches it, so it fits what really happened in the stage before.
 3. Older ideas: `REVIEW.md` section 7 (idea 3, a git layer, is done). Open balance issues: end of `PLAYTEST.md`.
 
-The learner has little time before February, so expect no missions done until then. Building item 1 needs almost none of their time.
+The learner has little time before February, so expect no missions done until then. A friend can do item 1.
 
 ## What the first real customer taught us
 
@@ -74,6 +75,6 @@ From making a quick prototype of the planner with the learner. Useful for the co
 
 > Continue **founders-sim** (repo `warmdeath/founders-sim`), a terminal and browser game that teaches solo founders bash,
 > working with AI agents, and startup and finance language. Read `HANDOFF.md` first, then `CLAUDE.md`. Check that no
-> pull request is still open. Then start with item 1 of "Next": the missions of stage 1, the workbench.
+> pull request is still open. Then look at "Next" and ask me what happened when stage 1 was tried.
 > Show me the plan before you build, ask me when a choice is mine, and keep the tests green. The exam planner itself has
 > its own session: don't work on it here.

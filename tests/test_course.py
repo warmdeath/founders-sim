@@ -1,12 +1,17 @@
 """The course, its real-laptop missions, the git drills, and the product's code repository."""
 import json
+import re
+import shutil
 import subprocess
 
+import pytest
+
 from founders_sim.game import agents, codebase
-from founders_sim.learn import agent_drills, agent_missions, product, roadmap
+from founders_sim.learn import agent_drills, agent_missions, product, roadmap, workbench_missions
 from founders_sim.learn.bash_lessons import LESSONS
 from founders_sim.learn.missions import BY_ID
 from founders_sim.learn.profile import Profile
+from founders_sim.learn.roadmap_types import machine_of
 from founders_sim.learn.sources import SOURCES
 from founders_sim.learn.terms import TERMS
 from founders_sim.shell import gitcmd
@@ -79,6 +84,98 @@ def test_course_screens():
         assert run(s, f"course {i}").startswith(f"Stage {i}")
     assert "no such drill" in run(s, "course drill zz") and "no such mission" in run(s, "course done 9.9")
     assert "course" in run(s, "tutor") and "2.1" in s.shell.entity_completers["course"]()
+
+
+# ----------------------------------------------------- the learner's computer
+WINDOWS, MAC, LINUX = "Linux 6.6.87.2-microsoft-standard-WSL2", "Darwin 25.1.0", "Linux 6.8.0-49-generic"
+
+
+def commands(mission) -> list[str]:
+    """The lines of a mission that are typed into a terminal."""
+    return [x for x in mission.steps if re.match(r"[a-z.]", x)]
+
+
+def test_the_missions_follow_the_learners_computer():
+    assert [machine_of(x) for x in (WINDOWS, MAC, LINUX, "Windows 11", "")] == ["windows", "mac", "linux", "", ""]
+    s = make_session()
+    both = run(s, "course 1.3")
+    assert "In Ubuntu:  sudo apt install -y tmux" in both and "On a Mac:  brew install tmux" in both and "course 1.1" in both
+    s.io.answers = [MAC]
+    assert "Your computer: Mac" in run(s, "course done 1.1") and Profile.load().machine == "mac"
+    out = run(s, "course 1.3")
+    assert "brew install tmux" in out and "apt" not in out and "On a Mac" not in out
+    assert "open index.html" in " ".join(roadmap.tailored(s.profile, roadmap.MISSIONS["2.5"]).steps)
+    s.io.answers = [WINDOWS]                                                              # a new computer: do 1.1 again
+    run(s, "course done 1.1")
+    out = run(s, "course 1.3")
+    assert "apt install" in out and "brew" not in out and s.profile.course == ["1.1"]
+    assert "/mnt/c" in run(s, "course 1.4") and "explorer.exe" in " ".join(roadmap.tailored(s.profile, roadmap.MISSIONS["2.5"]).steps)
+    s.profile.machine = "linux"
+    out = run(s, "course 1.3", "course 1.4")
+    assert "apt install" in out and "/mnt/c" not in out and "brew" not in out
+
+
+def test_nobody_is_sent_back_to_an_earlier_stage():
+    def following(*done):
+        found = roadmap.next_mission(Profile(course=list(done)))
+        return found and found.id
+    stage1 = [m.id for m in roadmap.STAGES[0].missions]
+    assert following() == "1.1" and following("1.1") == "1.2" and following(*stage1) == "2.1"
+    assert following("2.1", "2.2") == "2.3" and following(*(m for m in roadmap.MISSIONS if m[0] == "2")) == "3.1"
+    assert following(*(m for m in roadmap.MISSIONS if m[0] != "1")) == "1.1"                # all the rest done: then the ones you skipped
+    assert following(*roadmap.MISSIONS) is None
+
+
+def test_workbench_proofs():
+    right = {"1.1": MAC, "1.2": "130", "1.3": "tmux 3.4", "1.4": "1.107.1", "1.7": "work: 1 windows (created Tue Dec 22 11:44:51 2026)"}
+    wrong = {"1.1": "zsh: command not found: uname", "1.2": "0", "1.3": "tmux: command not found", "1.4": "code: command not found",
+             "1.5": "bash: alias: play: not found", "1.7": "no server running on /tmp/tmux-1000/default"}
+    for mid, text in right.items():
+        assert roadmap.MISSIONS[mid].check(text) == "", mid
+    for mid, text in wrong.items():
+        assert roadmap.MISSIONS[mid].check(text), mid
+
+
+@pytest.mark.parametrize("shell, machine", [("bash", "windows"), ("zsh", "mac")])
+def test_workbench_lines_work_in_the_real_shell(tmp_path, shell, machine):
+    """Missions 1.1, 1.5 and 1.6 in the shell the learner has: a fresh home folder, lines typed as they are shown, notes included."""
+    if not shutil.which(shell):
+        pytest.skip(f"no {shell} here")
+    env = {"HOME": str(tmp_path), "ZDOTDIR": str(tmp_path), "PATH": "/usr/bin:/bin", "TERM": "dumb"}
+    me = Profile(machine=machine)
+
+    def typed(*lines):
+        done = subprocess.run([shell, "-i"], input="\n".join(lines) + "\n", env=env, cwd=tmp_path, capture_output=True, text=True, timeout=20)
+        return done.stdout, done.stderr
+
+    def steps(mid):
+        return commands(roadmap.tailored(me, roadmap.MISSIONS[mid]))
+    typed(*steps("1.1"))
+    typed(*steps("1.5"))
+    out, _ = typed("alias play      # it's still there in a new window")
+    line = next(x for x in out.splitlines() if "play=" in x)
+    assert roadmap.MISSIONS["1.5"].check(line[line.index("play="):]) == "" and workbench_missions.PLAY in line
+
+    (tmp_path / "workbench").mkdir()
+    script = tmp_path / "workbench/greet.sh"
+    script.write_text(workbench_missions.GREET_FILE)
+    out, err = typed("cd ~/workbench", "./greet.sh Ada")
+    assert "permission denied" in (out + err).lower()
+    script.write_text(workbench_missions.GREET_FILE + "echo That was everybody")              # no line break at the end: fine
+    out, _ = typed("cd ~/workbench", *(x for x in steps("1.6") if x.startswith(("chmod", "./greet.sh Ada Linus"))))
+    ids = re.findall(r"\b[0-9a-f]{40}\b", out)
+    assert len(ids) == 1 and roadmap.MISSIONS["1.6"].check(ids[0]) == ""
+
+
+def test_every_line_for_a_mac_is_good_zsh(tmp_path):
+    if not shutil.which("zsh"):
+        pytest.skip("no zsh here")
+    for m in roadmap.MISSIONS.values():
+        for line in commands(roadmap.tailored(Profile(machine="mac"), m)):
+            if "<" not in line:                                                               # "<the address GitHub shows>" is for you to fill in
+                (tmp_path / "line").write_text(line + "\n")
+                done = subprocess.run(["zsh", "-n", str(tmp_path / "line")], capture_output=True, text=True)
+                assert done.returncode == 0, (m.id, line, done.stderr)
 
 
 # ------------------------------------------------------ the learner's product
@@ -359,7 +456,7 @@ def test_course_in_the_browser_data():
     r = Runner()
     r.start("new", None, seed=4)
     data = snapshot(r.session, r)["course"]
-    assert data["next"] == "2.1" and len(data["stages"]) == 9 and len(data["stages"][1]["missions"]) == 7
+    assert data["next"] == "1.1" and len(data["stages"][0]["missions"]) == 7 and len(data["stages"]) == 9 and len(data["stages"][1]["missions"]) == 7
     spec = data["stages"][1]["missions"][4]
     assert data["product"] == {"kind": ""} and spec["asks_product"] and not data["stages"][1]["missions"][0]["asks_product"]
     r.session.profile.product = dict(MINE)

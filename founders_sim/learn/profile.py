@@ -33,6 +33,7 @@ class Profile:
     next_focus: list[str] = field(default_factory=list)
     course: list[str] = field(default_factory=list)       # real-life missions done (see roadmap.py)
     product: dict = field(default_factory=dict)           # what they build in the course (see product.py)
+    machine: str = ""                                     # "windows", "mac" or "linux", from mission 1.1
 
     # ------------------------------------------------------------ terms
     def _term(self, term: str) -> dict:

@@ -36,7 +36,7 @@ Non-negotiables from the spec:
 pip install -r requirements.txt
 python3 -m founders_sim            # play (continues a save)
 python3 -m founders_sim --new --seed 3
-python3 -m pytest                  # 148 tests, about 15 seconds
+python3 -m pytest                  # 154 tests, about 15 seconds
 python3 -m founders_sim --web      # browser UI on http://localhost:8765
 ```
 
@@ -71,7 +71,8 @@ founders_sim/
     git_lessons.py    text of the 13 git lessons (added to LESSONS by bash_lessons.py)
     roadmap.py        THE COURSE: 9 stages; lessons + drills here, missions on the player's own computer (`course`)
     product.py        what the learner builds in the course: their own product or the example (the exam planner)
-    roadmap_types.py  RealMission + the small functions that check a pasted proof
+    roadmap_types.py  RealMission, On(...) for steps of one kind of computer, and the small functions that check a pasted proof
+    workbench_missions.py  stage 1 missions: the learner's own computer, Windows (Ubuntu) and Mac
     drills.py         four git disasters in practice repositories (challenges g1-g4, `course drill g1`)
     agent_drills.py   six drills on directing agents (d1-d6): rules and guard scripts are really tried out by the check
     agent_missions.py stage 3 missions: Claude Code in ~/my-product, with the files to paste
@@ -154,6 +155,9 @@ for files just read, and advances tutorial missions.
   general sentence, `Stage.example` the same for the planner. Write a new mission so that it works for any product; if its text or files
   must name the product, write it for the example and add `tailor=` for the learner's own (`roadmap.tailored`). The game then asks once,
   before the first such mission. The proof must never depend on the product (test). Never commit a learner's own dates, letters or plans.
+- Missions work on Windows (Ubuntu, bash) and Mac (zsh). A step that differs goes in `On("windows" | "mac" | "linux" | "ubuntu", text)`; read steps
+  through `roadmap.tailored`, never `mission.steps`. zsh fails on `# notes` until mission 1.1 has set `interactive_comments`. A test checks
+  every Mac line with `zsh -n` (skipped without zsh: `apt install zsh`).
 - A drill explains itself: `why_not(s, answer)` returns the first thing still wrong ("" = solved), dangerous things first; `after` is the
   takeaway. Files a mission gives to paste are tested in real bash too. Claude Code changes often: re-check stage 3 against its docs
   (the `cc_*` sources) and `claude --help` when bumping `sources.CHECKED`.
