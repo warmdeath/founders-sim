@@ -289,6 +289,7 @@ class Game:
     scheduled: list[list] = field(default_factory=list)     # [week, event_name, argument]
     challenges: dict[str, str] = field(default_factory=dict)  # id -> "open" | "done" | "failed"
     mission: int = 0                                        # tutorial step index
+    tutorial_v: int = 2                                     # which list of steps that index belongs to (see missions.renumber)
     focus: list[str] = field(default_factory=list)          # topics this run steers toward
     mastered_start: list[str] = field(default_factory=list)  # terms already mastered when the run began
     rng_state: list = field(default_factory=list)
@@ -344,7 +345,7 @@ def save_game_dict(game: Game) -> dict:
 
 
 def load_game_dict(data: dict) -> Game:
-    game = from_plain(Game, data)
+    game = from_plain(Game, {"tutorial_v": 1, **data})
     if game.rng_state:
         version, internal, gauss = game.rng_state
         game.rng.setstate((version, tuple(internal), gauss))

@@ -1,5 +1,6 @@
 """Guidance: the run-1 tutorial missions, the `tutor` command, and the
-challenges: shell puzzles (c1...) and judging an agent's work (a1...).
+challenges: judging and steering agents (a1..., d1...). The shell puzzles (c1...) and
+git drills (g1...) are in the library: they come only when asked for.
 
 Missions are a simple ordered list. After every command the game checks
 whether the current mission's condition is now true and moves on.
@@ -14,7 +15,6 @@ from rich.panel import Panel
 from rich.text import Text
 
 from ..vfs import COMPANY, File
-from .bash_lessons import LESSONS, ORDER as BASH_ORDER
 from .subjects import SUBJECTS, tag
 from .terms import TERMS
 from . import agent_drills, notebook, drills
@@ -23,11 +23,12 @@ from . import agent_drills, notebook, drills
 # =================================================================== missions
 @dataclass
 class Mission:
-    subject: str                   # terminal | agents | startup ("" = the game itself)
+    subject: str                   # agents | startup
     title: str
     why: str
     how: str                       # what to type
     done: Callable                 # (session) -> bool
+    click: str                     # the same in the browser: where to press
 
 
 def _used(s, name: str, n: int = 1) -> bool:
@@ -39,56 +40,58 @@ def _interviews(s) -> int:
 
 
 MISSIONS = [
-    Mission("terminal", "Where am I?", "A shell always 'stands' in one directory. Everything starts with knowing where you are.",
-            "pwd", lambda s: _used(s, "pwd")),
-    Mission("terminal", "Look around", "Your company is a folder full of folders. See what's in it.",
-            "ls", lambda s: _used(s, "ls")),
-    Mission("terminal", "Read your mail", "Your mentor wrote to you. `cat` prints a file. Type `cat inb` and press Tab to complete.",
-            "cat inbox/001_welcome_read_me_first.txt", lambda s: _used(s, "cat")),
-    Mission("terminal", "Walk into a folder", "`cd` changes directory. Go into product, read the ideas, come back up with `cd ..`",
-            "cd product   →   cat ideas.md   →   cd ..", lambda s: _used(s, "cd", 2) and s.game.flag("paths_used") > 0),
-    Mission("terminal", "See the details", "Flags change what a command does. -l is the long listing.",
-            "ls -l customers/leads", lambda s: s.game.flag("ls_flags_used") > 0),
     Mission("startup", "Talk to three customers", "Before building anything, find out which problem is real. Each interview costs 3 hours.",
-            "interview customers/leads/<name>.txt     (three different people)", lambda s: _interviews(s) >= 3),
-    Mission("terminal", "Read what they said", "The notes are files. Read one, then search ALL of them at once with grep.",
-            "cat customers/notes/<name>.md   →   grep -i pricing customers/notes/*", lambda s: _used(s, "grep")),
+            "interview customers/leads/<name>.txt     (three different people)", lambda s: _interviews(s) >= 3,
+            "Company > Customers: press Interview for three different people, then Read notes."),
     Mission("startup", "Commit to an idea", "Pick the idea whose problem your interviewees actually have.",
-            "cat product/ideas.md   →   idea pick <number>", lambda s: s.game.idea >= 0),
+            "cat product/ideas.md   →   idea pick <number>", lambda s: s.game.idea >= 0,
+            "Company > Customers: press Pick next to that idea."),
     Mission("agents", "Write a spec", "Agents build what the words say. Create a spec for a feature customers asked for, fill in every "
             "section (replace the TODO lines), and get it to 60+ points.",
             "cat product/roadmap.md   →   spec new <key>   →   nano product/specs/<key>.md   →   spec check product/specs/<key>.md",
-            lambda s: s.game.flag("best_spec") >= 60),
+            lambda s: s.game.flag("best_spec") >= 60,
+            "Agents: press Write spec at a feature customers asked for, fill in the template, then Save & check spec."),
     Mission("agents", "Put your agents to work", "Start an agent on your spec. It costs compute money and a couple of hours.",
-            "agent run product/specs/<key>.md", lambda s: s.game.flag("runs") >= 1),
+            "agent run product/specs/<key>.md", lambda s: s.game.flag("runs") >= 1,
+            "Agents: press Run agents under your spec."),
     Mission("agents", "Don't trust - verify", "The agent says it's done. Check the evidence yourself, then review.",
             "cat agents/runs/run_001/report.md   →   grep -c FAIL agents/runs/run_001/tests.log   →   review run_001",
-            lambda s: s.game.flag("reviews") >= 1),
+            lambda s: s.game.flag("reviews") >= 1,
+            "Agents > Agent runs: open report.md, then tests.log. Do they say the same? Then press Review."),
     Mission("agents", "Ship it", "Merging puts the work in front of customers. If the feature isn't 100% built, run the agent again.",
             "merge run_001     (repeat agent run / review / merge until the feature is LIVE)",
-            lambda s: any(f.shipped for f in s.game.features.values())),
+            lambda s: any(f.shipped for f in s.game.features.values()),
+            "Agents > Agent runs: press Merge. Repeat Run agents, Review and Merge until the roadmap says live."),
     Mission("startup", "Let a week pass", "Time only moves when you say so. `next` ends the week: revenue comes in, bills go out.",
-            "next", lambda s: s.game.week >= 2),
+            "next", lambda s: s.game.week >= 2, "Top right: press Next week."),
     Mission("startup", "Know your numbers", "The founder's dashboard. Every number has a notebook entry explaining it.",
-            "metrics", lambda s: _used(s, "metrics")),
-    Mission("terminal", "Count with a pipe", "The | sends one command's output into another. Count your emails.",
-            "ls inbox | wc -l", lambda s: _used(s, "pipe")),
+            "metrics", lambda s: _used(s, "metrics"), "Company > Overview: press Explain my numbers."),
     Mission("startup", "Set your price", "Check what interviewees said about money, then set a price.",
-            "grep -i pricing customers/notes/*   →   price <amount>", lambda s: s.game.flag("price_changes") >= 1),
-    Mission("", "Open your notebook", "Everything you've learned is saved. The glossary shows the whole curriculum.",
-            "notebook   →   glossary", lambda s: _used(s, "notebook") and _used(s, "glossary")),
-    Mission("terminal", "Tidy your inbox", "Move a read email into the archive. Moving and renaming are the same command.",
-            "mv inbox/001_welcome_read_me_first.txt inbox/archive/", lambda s: _used(s, "mv")),
+            "grep -i pricing customers/notes/*   →   price <amount>", lambda s: s.game.flag("price_changes") >= 1,
+            "Company > Customers: read the notes again, then set the price."),
     Mission("startup", "Find customers", "A product nobody hears about earns nothing. `growth` shows where customers come from "
             "and why they leave. Start small; save the big `launch` for when several asked-for features are live.",
             "growth   →   content     or     ads 100",
-            lambda s: s.game.flag("launches") >= 1 or s.game.ad_budget > 0 or s.game.audience > 0),
+            lambda s: s.game.flag("launches") >= 1 or s.game.ad_budget > 0 or s.game.audience > 0,
+            "Company > Customers: press Write content, or set a small ad budget."),
     Mission("startup", "Build your deck", "A pitch deck is assembled from evidence you really have.",
-            "deck   →   cat investors/deck.md", lambda s: s.game.flag("deck") > 0),
+            "deck   →   cat investors/deck.md", lambda s: s.game.flag("deck") > 0,
+            "Company > Funding: press Build deck, then Read deck."),
     Mission("startup", "Pitch an investor", "Read who they are first. Study `metrics` - they will ask and you can't look it up.",
             "cat investors/angel_rossi.txt   →   metrics   →   pitch investors/angel_rossi.txt",
-            lambda s: s.game.flag("pitches") >= 1),
+            lambda s: s.game.flag("pitches") >= 1,
+            "Company > Funding: read who they are, then press Pitch."),
 ]
+
+
+def renumber(s) -> None:
+    """A save from before the terminal missions left the tutorial: find the first mission that is not done yet."""
+    g = s.game
+    if g.tutorial_v < 2:
+        g.tutorial_v = 2
+        g.mission = 0
+        while g.mission < len(MISSIONS) and MISSIONS[g.mission].done(s):
+            g.mission += 1
 
 
 def mission_panel(s) -> Panel:
@@ -98,7 +101,7 @@ def mission_panel(s) -> Panel:
     body.append(mission.why + "\n\n")
     body.append("Try:  ", style="bold")
     body.append(mission.how, style="bold magenta")
-    return Panel(body, title=f"🎯 {tag(mission.subject)}{' · ' if mission.subject else ''}Mission {g.mission + 1}/{len(MISSIONS)}: {mission.title}",
+    return Panel(body, title=f"🎯 {tag(mission.subject)} · Mission {g.mission + 1}/{len(MISSIONS)}: {mission.title}",
                  border_style="yellow", title_align="left", subtitle="type `tutor` to see this again",
                  subtitle_align="right")
 
@@ -119,19 +122,12 @@ def check_missions(s) -> None:
         else:
             s.io.print(Panel("You know the core loop: talk to customers → spec → agents → review → ship → measure → "
                              "sell → fund.\nFrom here you're on your own. `tutor` always suggests what to learn next, "
-                             "`challenges` lists puzzles, `help` lists every command.\n"
+                             "`course` trains you on your own real product, `help` lists every command.\n"
                              "Win by becoming profitable, closing a priced funding round, or being acquired.",
                              title="🎓 Tutorial complete", border_style="green", title_align="left"))
 
 
 # ====================================================================== tutor
-def next_bash_lesson(s) -> str | None:
-    for lesson in BASH_ORDER:
-        if "sh_" + lesson not in s.game.notebook:
-            return lesson
-    return None
-
-
 def strategy_tips(s) -> list[tuple[str, str]]:
     """What an experienced founder would worry about right now, as (subject, tip)."""
     from ..game import engine
@@ -176,7 +172,7 @@ def strategy_tips(s) -> list[tuple[str, str]]:
 
 
 def tutor(s):
-    """`tutor`: the next thing worth doing in each of the three subjects."""
+    """`tutor`: the next thing worth doing in each of the two pillars."""
     g = s.game
     if g.guided and g.mission < len(MISSIONS):
         return mission_panel(s)
@@ -187,24 +183,17 @@ def tutor(s):
         body.append(SUBJECTS[subject].label + "\n", style=f"bold {SUBJECTS[subject].style}")
         for line in lines:
             body.append(f"  {line}\n")
-        weak = notebook.weakest_terms(s, 3, subject) if subject != "terminal" else []
+        weak = notebook.weakest_terms(s, 3, subject)
         if weak:
             body.append("  Words to practise: " + ", ".join(TERMS[t].name for t in weak)
                         + f"  (`nb {weak[0]}`, `quiz`)\n", style="dim")
         body.append("\n")
 
-    lesson = next_bash_lesson(s)
-    if lesson:
-        L = LESSONS[lesson]
-        section("terminal", [f"Next skill: {L.title}", L.what, f"Try:  {L.try_it}"])
-    else:
-        section("terminal", ["You've touched every shell lesson. `challenges` has puzzles that combine them."])
     from . import roadmap
     mission = roadmap.next_mission(s.profile)
-    if mission:
-        body.append(f"  On your own laptop: {mission.title}  (`course {mission.id}`)\n\n", style="dim")
-    section("agents", [tip for subject, tip in tips if subject == "agents"][:2]
-            or ["Nothing waiting. Before the next `agent run`, reread the spec as if you knew nothing about the project."])
+    section("agents", ([tip for subject, tip in tips if subject == "agents"][:2]
+                       or ["Nothing waiting. Before the next `agent run`, reread the spec as if you knew nothing about the project."])
+            + ([f"On your own product: {mission.title}  (`course {mission.id}`)"] if mission else []))
     section("startup", [tip for subject, tip in tips if subject == "startup"][:3]
             or ["Nothing urgent. Keep the loop turning: build, measure, learn."])
     body.rstrip()
@@ -224,6 +213,7 @@ class Challenge:
     terms: tuple = ()              # vocabulary this practises (agent challenges)
     subject: str = "terminal"
     files: dict = field(default_factory=dict)   # practice files, created when the challenge is sent
+    folder: str = ""               # or a practice folder that `setup` fills
     setup: Callable | None = None  # (session) -> None : builds the practice folder (drills)
     why_not: Callable | None = None  # (session, answer) -> what is still wrong ("" = solved); used instead of the hint
     after: str = ""                # what to take away, shown once it is solved
@@ -317,10 +307,10 @@ REPORTS = {**_agent_report("alpha", "login", "All tests pass. Ready to merge.", 
 
 
 def _agent_drill(cid: str, title: str, text: str, hint: str, ready, name: str, terms: tuple, after: str, skills: tuple = ()) -> Challenge:
-    """A drill of stage 3: its folder comes from agent_drills.setup_<name>, its check from why_not_<name>."""
+    """A drill on directing agents: its folder comes from agent_drills.setup_<name>, its check from why_not_<name>."""
     why_not = getattr(agent_drills, "why_not_" + name)
     return Challenge(cid, title, text, hint, ready, lambda s, a: not why_not(s, a), skills, terms, "agents",
-                     setup=getattr(agent_drills, "setup_" + name), why_not=why_not, after=after)
+                     setup=getattr(agent_drills, "setup_" + name), why_not=why_not, after=after, folder=f"agents/practice/{name}")
 
 
 CHALLENGES = [
@@ -435,13 +425,22 @@ def open_challenge(s, ch: Challenge) -> None:
         ch.setup(s)
 
 
+def practice_files(s, ch: Challenge) -> list[str]:
+    """The files of an open challenge, so that the browser can show a button for each."""
+    if ch.files:
+        return list(ch.files)
+    if not ch.folder or not s.fs.is_dir(s.path(ch.folder)):
+        return []
+    return [n.path().removeprefix(COMPANY + "/") for n in _files(s, ch.folder) if "/.git/" not in n.path()]
+
+
 def maybe_issue_challenge(s) -> str:
-    """Every few weeks your mentor sends a puzzle: the shell, or judging an agent's work."""
+    """Every few weeks your mentor sends a puzzle about working with agents. The library's puzzles are never sent."""
     g = s.game
     if g.week % 3 != 0 or sum(v == "open" for v in g.challenges.values()) >= 2:
         return ""
     for ch in CHALLENGES:
-        if ch.id not in g.challenges and ch.ready(s):
+        if ch.subject == "agents" and ch.id not in g.challenges and ch.ready(s):
             open_challenge(s, ch)
             kind = SUBJECTS[ch.subject].label
             s.mail("Nora (your mentor)", f"{kind} challenge {ch.id}: {ch.title}",

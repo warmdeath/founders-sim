@@ -196,7 +196,7 @@ def test_founder_map_follows_the_run():
     g.runs.append(object())  # any run counts as "started building"
     assert current_phase(g) == 3
     out = run(s, "map 5", "map sources | grep -c https")
-    assert "ITALY & EU" in out and "WHERE THE THREE SKILLS MEET" in out and "Smart&Start" in out
+    assert "ITALY & EU" in out and "WHERE THE TWO PILLARS MEET" in out and "Smart&Start" in out
     assert int(out.strip().splitlines()[-1]) >= 40
 
 

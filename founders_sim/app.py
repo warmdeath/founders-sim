@@ -23,7 +23,7 @@ from .shell.coreutils import register_coreutils
 from .learn.profile import Profile, data_dir
 from .learn import missions, notebook
 from .learn.terms import TERMS
-from .learn.subjects import SUBJECTS, tag
+from .learn.subjects import PILLARS, SUBJECTS, tag
 from .game import files, debrief, engine
 from .game.commands import register_game_commands, GAME_MAN, _man_text
 from .game.scenarios import SCENARIOS, new_game
@@ -117,15 +117,15 @@ def intro(s: Session) -> None:
         f"Cash: {money(g.cash)} · {g.max_weeks} weeks · difficulty {g.level}/5\n"
         + "\n".join(engine.goals_lines(g)[:3]) + "\n"
         "Lose: run out of cash, or burn out.  (`goals` shows your progress at any time.)",
-        border_style="cyan", title="A startup-founder simulator you play in a shell", title_align="left"))
+        border_style="cyan", title="Practise working with AI agents, and running a startup", title_align="left"))
     if g.focus:
         io.print("[warn]This run steers you toward:[/warn] "
                  + "; ".join(debrief.TOPICS[t][0] for t in g.focus if t in debrief.TOPICS))
     if g.guided:
-        io.print("This is a simulated [bold]bash[/bold] shell. Nothing you type can touch your real computer.\n"
-                 "You train three skills at once, and every lesson says which one:\n"
-                 + "".join(f"  {tag(k)} - {x.about}\n" for k, x in SUBJECTS.items()) +
-                 "Commands like `ls` and `grep` are real; commands like `pitch` exist only in this game (`man pitch` says so).\n"
+        io.print("You train two skills at once, and every lesson says which one:\n"
+                 + "".join(f"  {tag(k)} - {SUBJECTS[k].about}\n" for k in PILLARS) +
+                 "Rather click than type? Leave with `quit` and start the game with `--web`: same company, same save.\n"
+                 "Here you type commands. Nothing you type can touch your real computer.\n"
                  "[dim]Tab completes · ↑ recalls · Ctrl+R searches history · → accepts the grey suggestion · "
                  "`help` lists commands · `quit` saves and exits[/dim]")
         io.print(missions.mission_panel(s))
@@ -222,7 +222,7 @@ def show_profile(io: IO, profile: Profile) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="founders_sim", description="Startup-founder simulator in a simulated bash shell.")
+    parser = argparse.ArgumentParser(prog="founders_sim", description="Practise working with AI agents, and running a startup.")
     parser.add_argument("--new", action="store_true", help="start a new run (discarding any saved run)")
     parser.add_argument("--scenario", choices=list(SCENARIOS), help="pick the scenario directly")
     parser.add_argument("--seed", type=int, help="random seed (for reproducible runs)")

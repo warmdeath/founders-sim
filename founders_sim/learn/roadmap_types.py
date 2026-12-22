@@ -12,6 +12,12 @@ class On(NamedTuple):
     text: str
 
 
+class Say(str):
+    """A step that is a message to send to the agent, word for word. The browser gives it a copy button."""
+
+
+HELLO = "hello founder\n"               # its git id is the same everywhere: the first proof that a command really ran
+
 MACHINES = {"windows": "Windows with Ubuntu", "mac": "Mac", "linux": "Linux"}
 LABELS = {"windows": "On Windows", "mac": "On a Mac", "linux": "On Linux", "ubuntu": "In Ubuntu"}
 
@@ -44,11 +50,12 @@ class RealMission:
     id: str
     title: str
     why: str
-    steps: list                          # what to type in the REAL terminal, or do: text, or On(...)
+    steps: list                          # what to do: text, a terminal line, On(...) or Say(...)
     ask: str                             # what to paste back
     check: Callable[[str], str]          # pasted text -> "" if right, else what is wrong
     files: tuple = ()                    # ((path, content), ...) to paste into an editor
     example: str = ""                    # a finished one to look at, not to paste
+    place: str = "terminal"              # "terminal" (their own) or "app" (Claude in the browser, on the phone or desktop)
     tailor: Callable[["RealMission", dict], "RealMission"] | None = None    # rewrites it for the learner's own product
 
 

@@ -1,7 +1,9 @@
-"""Stage 3 missions: Claude Code on the learner's own computer, in ~/my-product.
+"""Library shelf t3: Claude Code in a terminal on the learner's own computer, in ~/my-product.
+
+The course does the same without a terminal in app_missions.py, which shares the files below.
 
 Data only. Facts about Claude Code were checked against its official docs (see
-`sources` of stage 3) and the flags against version 2.1 of the program itself.
+`sources` of the shelf in roadmap.py) and the flags against version 2.1 of the program itself.
 """
 from __future__ import annotations
 
@@ -60,7 +62,7 @@ def settings_id(data: dict) -> str:
 
 
 def _own_memory(mission: RealMission, own: dict) -> RealMission:
-    """Mission 3.2: the memory file opens with the learner's own sentence."""
+    """Mission t3.2: the memory file opens with the learner's own sentence."""
     (path, text), check = mission.files
     return replace(mission, files=((path, text.replace(EXAMPLE["what"], own["what"])), check))
 
@@ -75,7 +77,7 @@ def smaller_after_clear(text: str) -> str:
 
 AGENT_MISSIONS = [
     RealMission(
-        "3.1", "Hire the agent",
+        "t3.1", "Hire the agent",
         "Claude Code is a program in your terminal that can read your folder, change files and run commands. You need it once per computer.",
         ["claude --version      # a number? it is already there: go on at step 4",
          "It needs a paid Claude plan or prepaid API credit; the free plan does not include it. Look at the price before you decide.",
@@ -86,7 +88,7 @@ AGENT_MISSIONS = [
          "claude --version"],
         "Paste the output of:  claude --version", matches(r"\d+\.\d+\.\d+.*Claude Code", "I expect something like:  2.1.0 (Claude Code)")),
     RealMission(
-        "3.2", "Give it a memory",
+        "t3.2", "Give it a memory",
         "Every session starts empty. CLAUDE.md is read at every start, so it is the note you leave for a colleague who forgets everything "
         "overnight. check.sh lets that colleague test their own work.",
         ["cd ~/my-product && nano CLAUDE.md      # paste the first file below (save: Ctrl+O, Enter; leave: Ctrl+X)",
@@ -97,7 +99,7 @@ AGENT_MISSIONS = [
         "Paste what Claude answered", matches(r"(?i)^\W*lanterna\W*$", "I expect one word. If Claude doesn't know it: is CLAUDE.md in ~/my-product, and did you start Claude there?"),
         files=(("CLAUDE.md", MEMORY_FILE), ("check.sh", CHECK_FILE)), tailor=_own_memory),
     RealMission(
-        "3.3", "Read the script before you shoot",
+        "t3.3", "Read the script before you shoot",
         "A wrong idea costs two minutes in a plan and an afternoon in code. In plan mode Claude may read and think, but not change your files.",
         ["cd ~/my-product && git switch -c questions", "claude --permission-mode plan      # inside Claude, Shift+Tab switches between modes",
          "Ask: Add a section to index.html that answers the three questions a visitor asks first. Interview me about them before you plan.",
@@ -108,7 +110,7 @@ AGENT_MISSIONS = [
          "git switch main && git merge --no-ff --no-edit questions", "git log --merges --oneline -1"],
         "Paste the output of the last command", matches(r"Merge branch 'questions'", "I expect a line with: Merge branch 'questions'")),
     RealMission(
-        "3.4", "Put up the fence",
+        "t3.4", "Put up the fence",
         "In April 2026 a coding agent deleted a company's database and its backups within seconds. Asking an agent to be careful is a wish. "
         "A rule is checked by the program, whatever the agent thinks.",
         ["cd ~/my-product && mkdir -p .claude", "nano .claude/settings.json      # paste the file below",
@@ -121,7 +123,7 @@ AGENT_MISSIONS = [
                                    "'Expecting ...' instead of an id means a comma or bracket is missing."),
         files=((".claude/settings.json", pretty(RULES)),)),
     RealMission(
-        "3.5", "Post a guard",
+        "t3.5", "Post a guard",
         "Rules match a pattern. A hook is a program of your own that runs before every command and can look at anything. "
         "Exit code 2 means no, and what it prints on stderr tells the agent why.",
         ["cd ~/my-product && mkdir -p .claude/hooks", "nano .claude/hooks/guard.sh      # paste the first file below", "chmod +x .claude/hooks/guard.sh",
@@ -134,7 +136,7 @@ AGENT_MISSIONS = [
                                                                "126 means: chmod +x is missing."),
         files=((".claude/hooks/guard.sh", GUARD_FILE), (".claude/settings.json", pretty({**RULES, **HOOK})))),
     RealMission(
-        "3.6", "Two agents, two desks",
+        "t3.6", "Two agents, two desks",
         "Two agents in one folder overwrite each other. Give each its own folder and branch, and a task that shares no file with the other.",
         ["cd ~/my-product && echo '.claude/worktrees/' >> .gitignore && git commit -am \"Ignore agent desks\"",
          "git push      # important: a new desk starts from the copy on GitHub, so work you did not push is missing there",
@@ -150,7 +152,7 @@ AGENT_MISSIONS = [
         "Paste the output of the last command",
         matches(r"worktree-about.*worktree-help|worktree-help.*worktree-about", "I expect both merges on one line: worktree-about and worktree-help.")),
     RealMission(
-        "3.7", "Clear the table",
+        "t3.7", "Clear the table",
         "With every message, the whole conversation so far is sent again. A long, mixed conversation costs more, and the answers get worse.",
         ["cd ~/my-product && claude", "Ask it to read every file and explain the project. Then ask two questions about something else.",
          "Type /context: this is everything sent with your next message. Note the tokens used.",

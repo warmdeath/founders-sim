@@ -358,15 +358,35 @@ def test_every_event_runs():
 def test_tutorial_missions_advance():
     s = make_session(guided=True, quiet=False)
     out = run(s, "pwd", "ls", "cat inbox/001_welcome_read_me_first.txt")
-    assert s.game.mission == 3 and "Mission complete" in out and "Shell skill" in out
-    run(s, "cd product", "cd ..", "ls -l customers/leads", "interview maria luca sofia", "grep -i pricing customers/notes/*")
-    assert s.game.mission == 7
+    assert s.game.mission == 0 and "Mission complete" not in out and "Shell skill" in out          # moving around is no mission
+    out = run(s, "interview maria luca sofia", "idea pick 1")
+    assert s.game.mission == 2 and "Mission complete" in out
+
+
+def test_a_save_from_before_the_two_pillars_finds_its_mission():
+    from founders_sim.game.state import load_game_dict, save_game_dict
+    from founders_sim.learn.missions import renumber
+    s = make_session(guided=True)
+    run(s, "interview maria luca sofia", "idea pick 1")
+    data = save_game_dict(s.game)
+    del data["tutorial_v"]
+    data["mission"] = 9                                       # an index in the old, longer list
+    s.game = load_game_dict(data)
+    renumber(s)
+    assert s.game.mission == 2 and s.game.tutorial_v == 2
+
+
+def test_the_mentor_sends_agent_work_and_never_shell_puzzles():
+    s = make_session(run_number=2)
+    s.game.flags.update(runs=3, reviews=2, merges=3)
+    run(s, *["next"] * 14)
+    assert s.game.challenges and not any(c[0] in "cg" for c in s.game.challenges)
 
 
 def test_challenges_check_real_shell_results():
     s = make_session(run_number=2)
     g = s.game
-    run(s, "next", "next")
+    run(s, "next", "next", "course drill c1")
     assert g.challenges.get("c1") == "open"
     assert "What to try this time" not in s.io.output()
     n = len(s.fs.listdir(f"{COMPANY}/inbox"))

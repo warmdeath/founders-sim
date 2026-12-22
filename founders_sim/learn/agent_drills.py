@@ -1,4 +1,4 @@
-"""Drills for stage 3 of the course, "Directing agents": six small situations in agents/practice/.
+"""Drills for stage 1 of the course, "Directing agents": six small situations in agents/practice/.
 
 Each drill has files to read or repair. Where the learner writes something (rules,
 a guard script), the check RUNS it against requests an agent could make, the way a

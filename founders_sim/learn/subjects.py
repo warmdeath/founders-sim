@@ -1,12 +1,14 @@
-"""The three subjects the game teaches, and which one everything belongs to.
+"""The two pillars the game teaches, the optional library, and which one everything belongs to.
 
-You practise all three at the same time, because real founders do. But each
+You practise both pillars at the same time, because real founders do. But each
 has its own name, colour and progress bar, so you always know WHICH skill you
 are training:
 
-    TERMINAL   real bash: it works the same on any Linux computer
-    AGENTS     agentic engineering: directing and checking AI agents
+    AGENTS     working with AI: directing and checking agents
     STARTUP    customers, money, investors
+
+    TERMINAL   the library: real bash, for when you need it. It is never a mission, a
+               challenge or a tip, and only the short CORE_SHELL gets a pop-up.
 
 This file is the only place that decides who belongs where. Screens ask
 `tag()`, `of_term()` or `COMMANDS`; they never decide for themselves.
@@ -24,10 +26,14 @@ class Subject:
 
 
 SUBJECTS: dict[str, Subject] = {
-    "terminal": Subject("TERMINAL", "magenta", "real bash, on any Linux computer"),
     "agents": Subject("AGENTS", "dark_orange", "directing and checking AI agents"),
     "startup": Subject("STARTUP", "cyan", "customers, money, investors"),
+    "terminal": Subject("TERMINAL", "magenta", "optional library: real bash"),
 }
+PILLARS = ("agents", "startup")
+
+# What everyone who works with agents needs from the shell: move, look, read, and see or undo what an agent changed.
+CORE_SHELL = ("cd", "ls", "cat", "git_status", "git_diff", "git_undo")
 
 
 def tag(subject: str) -> str:
@@ -103,7 +109,7 @@ COMMANDS: dict[str, tuple[str, str]] = {
     "next": ("", "Time passes by itself."),
     "tutor": ("", "It guides you through this game."),
     "notebook": ("", "Keep your own notes as text files: `grep -ri runway notes/` works on any computer."),
-    "course": ("", "It leads out of this game: its missions happen in your own terminal and on GitHub."),
+    "course": ("", "It leads out of this game: its missions happen in the Claude app and on GitHub."),
     "glossary": ("", "It shows your progress in this game."),
     "lab": ("", "It belongs to the lessons of this game."),
     "videos": ("", "The links it prints are real: open them in any browser."),

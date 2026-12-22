@@ -13,6 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .sources import CHECKED
+from .subjects import PILLARS
 
 
 @dataclass
@@ -217,8 +218,8 @@ def phase_lines(index: int) -> list[str]:
     out += [f"  - {w}" for w in p.work]
     out += ["", "TIME AND NUMBERS", f"  {p.time}", "", "ITALY & EU"]
     out += [f"  - {x}" for x in p.italy]
-    out += ["", "WHERE THE THREE SKILLS MEET"]
-    out += [f"  {k:<9} {v}" for k, v in p.crossing.items()]
+    out += ["", "WHERE THE TWO PILLARS MEET"]
+    out += [f"  {k:<9} {p.crossing[k]}" for k in PILLARS]            # the terminal line is for the library; it stays in the data
     out += ["", "YOU'RE DONE WHEN", f"  {p.done_when}", "", "THE CLASSIC MISTAKE", f"  {p.trap}",
             "", "PRACTISE IT IN THE GAME", "  " + "   ".join(p.game),
             "", "READ IN YOUR NOTEBOOK", "  " + "  ".join(f"nb {t}" for t in p.terms)]

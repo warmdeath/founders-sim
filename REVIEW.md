@@ -303,11 +303,11 @@ details of the 2026 Smart&Start decree, and the exact Official Journal dates of 
   on YouTube and the Carta article was left out. One link is Italian and commercial (Fiscozen) and is labelled as such.
 - 160 of 215 terms have a lab or a video. The rest are mostly definitions that a picture doesn't improve.
 
-## The course and git (stages 2 and 3 of 9)
+## The course and git (as first built; see "Two pillars" at the end for what changed)
 
 The learner asked for "everything that makes a solo founder's workflow with today's AI tools work, nose to tail", as a course that is
-half simulator, half real project. `learn/roadmap.py` holds nine stages. Built so far: stage 1 (the workbench), stage 2 (git) and
-stage 3 (directing agents) in full. Stages 4-9 are shown as planned.
+half simulator, half real project. It first had nine stages: 1 the workbench, 2 git, 3 directing agents in a terminal
+(all three are now library shelves t1-t3), and six planned ones.
 
 Decisions:
 - Git is a real implementation of the object model, not a set of canned answers: blob, tree and commit ids equal real git's. That makes
@@ -351,9 +351,9 @@ player out, buttons failing after `cd`, old run's files in a new run, Tab and Up
 - **What is stored**: name, audience and one sentence, in the learner profile (so also in the private sync repository, if set up).
 - **Older profiles**: whoever had finished 2.5 got the planner's spec there, so they keep the planner and are not asked.
 
-## Stage 1: the workbench (December 2026)
+## The workbench, now library shelf t1 (December 2026)
 
-- **It does not install a system.** Whoever can open `course 1.1` already has a working terminal, so installing is the README's job
+- **It does not install a system.** Whoever can open `course t1.1` already has a working terminal, so installing is the README's job
   (it had no Mac part; now it does) and stage 1 puts tools within reach: keys, package manager, editor, shortcut, script, tmux.
 - **Windows and Mac.** Mission 1.1 asks for `uname -sr`; from then on every mission shows only that computer's steps. Before that both
   are shown, with a label. A new computer: do 1.1 again. The profile stores one word (windows, mac or linux).
@@ -366,3 +366,19 @@ player out, buttons failing after `cd`, old run's files in a new run, Tab and Up
 - **Checked**: the lines of 1.1, 1.5 and 1.6 run in real bash and real zsh (Linux builds of both) in a test; Ctrl+C and tmux were tried in
   a live terminal. **Not checked**: the installers (VS Code, Homebrew, python.org, Apple's tools) and anything on real Windows or a real
   Mac. The official pages could not be opened from the build machine; their content was read through web search, so walk these steps once.
+
+## Two pillars (December 2026)
+
+The learner asked whether the course was mostly dead weight: AI practices change almost daily, and the terminal took most of the room (50 of 51
+shell lessons came before the first agent mission). What we decided together:
+
+- **What was measured.** Of the 45 agent terms, 34 are lasting principles, 10 are current practice and 1 is law. So the ideas age well; the
+  tools and buttons do not. Those moved to one page, `course current`, with one checked month. After three months it says it is old.
+- **Library, not deletion.** Old stages 1-3 became shelves t1-t3 with the same text and tests. Old profiles get the `t` prefix once (`course_v`).
+- **Nothing pushes the library**: no missions, tips, mentor challenges or pop-ups, except for six commands in `subjects.CORE_SHELL`.
+- **Missions in the Claude app.** A cloud session has its own computer, so "run this and show me only its output" gives a proof without a terminal.
+  The proof shows that a command ran. It does not show that the learner read the diff; the mission says why they should.
+- **Only `deny` rules in mission 1.5**, because a cloud session ignores a repository's allow rules.
+- **Mission 2.1 plants a mistake on purpose**: you learn to read a diff when you know there is something to find.
+- **Tutorial**: 21 missions became 12. A save from the longer list looks up the first mission that isn't done (`missions.renumber`).
+- **Not checked**: the app missions in a real Claude session.

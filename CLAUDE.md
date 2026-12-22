@@ -10,15 +10,19 @@ playtest found, what was fixed, and what is still open - check it before changin
 **Built for one person, its owner ("the learner"), who is the player described in `SPEC.md`.** Shipping it to others is a maybe-later that only
 they decide: choose work by what helps them learn now, and don't propose or build things for other users.
 
-A terminal (and browser) game that teaches an 18-year-old Italian solo founder three things at once: real bash, agentic-AI
-working practices, and the vocabulary of startups / VC / corporate finance. **Learning tool first, game
-second.** The player controls everything through a simulated bash shell over a virtual filesystem.
+A browser (and terminal) game that teaches an 18-year-old Italian solo founder two things: **working with AI agents**, and
+**startup know-how** (customers, VC, corporate finance). **Learning tool first, game second.** Everything runs on a simulated bash
+shell over a virtual filesystem.
+
+**Two pillars, decided by the learner on 22 December 2026. This overrides `SPEC.md`, where real bash is a goal of its own.** The terminal
+is an optional library: keep it working and tested, but never make it a mission, a tip or a mentor's challenge, and don't add to it unasked.
+Only `subjects.CORE_SHELL` explains itself with a pop-up. The learner's worry is bloat: prefer replacing to adding.
 
 Non-negotiables from the spec:
 
-- The shell is the interface. No numbered menus as the main UI (arrow-key lists only for dialogue choices).
-  The web UI (`--web`) is a second front end over the same engine: every button sends a real shell
-  command line and the UI shows it, so the shell stays the source of truth. Never add game logic in JS. (The concept labs
+- The browser (`--web`) is the main way to play; whatever the learner is asked to do must be doable there with buttons. The shell is the
+  engine: every button sends a real shell command line and the UI shows it, so the shell stays the source of truth.
+  No numbered menus in the terminal (arrow-key lists only for dialogue choices). Never add game logic in JS. (The concept labs
   are the one exception to "no maths in JS": they are teaching toys that never read or change game state,
   beyond copying a few numbers from the snapshot.)
 - Implemented bash commands must match real bash: syntax, flags, error text.
@@ -37,10 +41,10 @@ Non-negotiables from the spec:
 
 ```bash
 pip install -r requirements.txt
-python3 -m founders_sim            # play (continues a save)
+python3 -m founders_sim --web      # play in the browser, http://localhost:8765 (continues a save)
+python3 -m founders_sim            # the same company in the terminal
 python3 -m founders_sim --new --seed 3
-python3 -m pytest                  # 154 tests, about 15 seconds
-python3 -m founders_sim --web      # browser UI on http://localhost:8765
+python3 -m pytest                  # 162 tests, about 15 seconds
 ```
 
 Non-interactive smoke test (commands on stdin, no TTY needed):
@@ -72,18 +76,21 @@ founders_sim/
     media.py          watch & play: text of the 18 concept labs + 35 checked video/interactive links (data)
     bash_lessons.py   the terminal curriculum: 51 lessons (38 shell, 13 git) + man pages (data)
     git_lessons.py    text of the 13 git lessons (added to LESSONS by bash_lessons.py)
-    roadmap.py        THE COURSE: 9 stages; lessons + drills here, missions on the player's own computer (`course`)
+    roadmap.py        THE COURSE: 8 stages in two pillars, and the library's shelves t1-t3 (`course`)
+    app_missions.py   the course's missions (1.x, 2.x): directing Claude from the Claude app, no terminal
+    current.py        WHAT'S CURRENT: the fast-changing practices, each with sources; one CHECKED month (`course current`)
     product.py        what the learner builds in the course: their own product or the example (the exam planner)
-    roadmap_types.py  RealMission, On(...) for steps of one kind of computer, and the small functions that check a pasted proof
-    workbench_missions.py  stage 1 missions: the learner's own computer, Windows (Ubuntu) and Mac
+    roadmap_types.py  RealMission, Say(...) for a message to Claude, On(...) for steps of one kind of computer, and the small functions that check a pasted proof
+    workbench_missions.py  library t1: the learner's own computer, Windows (Ubuntu) and Mac
+    git_missions.py   library t2: git by hand
     drills.py         four git disasters in practice repositories (challenges g1-g4, `course drill g1`)
     agent_drills.py   six drills on directing agents (d1-d6): rules and guard scripts are really tried out by the check
-    agent_missions.py stage 3 missions: Claude Code in ~/my-product, with the files to paste
-    subjects.py       the three subjects (TERMINAL / AGENTS / STARTUP): labels, colours, and every game command's
+    agent_missions.py library t3: Claude Code in a terminal; its files to paste are shared with app_missions.py
+    subjects.py       the two pillars (AGENTS / STARTUP) and the TERMINAL library: labels, CORE_SHELL, colours, and every game command's
                       subject + real-life equivalent
     notebook.py       unlocking terms/lessons, notebook and glossary screens
     profile.py        persistent learner profile (mastery across runs)
-    missions.py       run-1 tutorial missions, `tutor`, shell challenges
+    missions.py       run-1 tutorial missions (each says where to click), `tutor`, challenges
     situations.py     terms unlocked when the company reaches a state (checked weekly)
   game/
     state.py          dataclasses for all game state (+ JSON conversion)
@@ -148,9 +155,13 @@ for files just read, and advances tutorial missions.
 - New bash command → implement in `coreutils.py` with real flags and error messages, add a `Lesson`
   (or an `EXTRA_MAN` entry) and a test in `tests/test_shell.py`.
 - Git: ids and messages must equal real git's. `tests/test_git.py` runs the same scripts through both; add a step there for
-  every new subcommand, option or message. No network in the sim: push/clone point to `course 2`.
+  every new subcommand, option or message. No network in the sim: push/clone point to `course t2`.
 - product/code is a teaching view: `codebase.py` never uses `game.rng`, and git trouble (deleted .git, dirty files) gives a note, never
   an error. A new bug text in `agents.BUG_TEXTS` needs its code in `codebase.BUGS` (test).
+- App missions: `Say(...)` holds the exact message; proof is one pasted line without a user name, printed by a command Claude runs (end it so
+  that it is ONE line). `test_app_mission_proofs_match_what_git_really_prints` runs every one of them in real git. Prefix `t` = library.
+- Fast-changing facts about AI tools go in `current.py`, not in new terms or stages. A term marked `practice` must be named there (test).
+- Changing the list of tutorial missions shifts `game.mission` in saves: raise `Game.tutorial_v` and extend `missions.renumber`.
 - The course: a stage is `ready` only when it has real missions; otherwise it says 'planned'. Never let the game look at the real
   disk. Proof is one pasted line without private data, better one the game can compute (a git id); store only that it is done. Check
   tool instructions against official docs and add them to `sources.py`. In steps, notes go after `# ` so a copied line still runs.
@@ -159,14 +170,14 @@ for files just read, and advances tutorial missions.
   is a general sentence, `Stage.example` the same for the planner. A mission that names the product is written for the planner, with `tailor=`
   for another one (`roadmap.tailored`); the game asks once, before the first such mission. The proof must never depend on the product (test).
   The repo is public: never commit the learner's own dates, letters, plans or scores.
-- Existing missions run on Windows (Ubuntu, bash) and Mac (zsh). A step that differs goes in `On("windows" | "mac" | "linux" | "ubuntu", text)`; read steps
-  through `roadmap.tailored`, never `mission.steps`. zsh fails on `# notes` until mission 1.1 has set `interactive_comments`. A test checks
+- Library missions run on Windows (Ubuntu, bash) and Mac (zsh). A step that differs goes in `On("windows" | "mac" | "linux" | "ubuntu", text)`; read steps
+  through `roadmap.tailored`, never `mission.steps`. zsh fails on `# notes` until mission t1.1 has set `interactive_comments`. A test checks
   every Mac line with `zsh -n` (skipped without zsh: `apt install zsh`).
 - A drill explains itself: `why_not(s, answer)` returns the first thing still wrong ("" = solved), dangerous things first; `after` is the
-  takeaway. Files a mission gives to paste are tested in real bash too. Claude Code changes often: re-check stage 3 against its docs
-  (the `cc_*` sources) and `claude --help` when bumping `sources.CHECKED`.
+  takeaway. Files a mission gives to paste are tested in real bash too. Claude Code changes often: re-check `app_missions.py` and
+  `current.py` against the docs (the `cc_*` sources) when bumping `current.CHECKED`, and shelf t3 with `claude --help` when bumping `sources.CHECKED`.
 - Scripts: `exit N` in a script ends the script (`Shell.leaving`), at the prompt it leaves the game. `$(cat)` reads what was piped in.
-- Subjects: one game, three labelled skills. Only `learn/subjects.py` decides what belongs where; screens call `tag()`.
+- Subjects: one game, two pillars and a library, all labelled. Only `learn/subjects.py` decides what belongs where; screens call `tag()`.
   Always show the word, never colour alone. Real bash output stays authentic: never add labels to `man grep` or `which ls`.
   Agent challenges (a1...) use their own files in `agents/practice/` and never touch the player's runs.
 - New game command → function in `commands.py`, entry in `GAME_MAN`, entry in `subjects.COMMANDS` (a test enforces it), row in `register_game_commands`,

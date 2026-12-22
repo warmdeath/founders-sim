@@ -15,7 +15,7 @@ from ..game.state import STAGES
 from ..learn import missions
 from ..learn.bash_lessons import LESSONS, LEVELS
 from ..learn.terms import TERMS, TIERS
-from ..learn.subjects import COMMANDS, SUBJECTS, of_entry, of_term
+from ..learn.subjects import COMMANDS, PILLARS, SUBJECTS, of_entry, of_term
 
 
 def _spec_path(s, key: str) -> str | None:
@@ -61,11 +61,9 @@ def snapshot(s, runner) -> dict:
     mission = None
     if g.guided and g.mission < len(missions.MISSIONS):
         ms = missions.MISSIONS[g.mission]
-        mission = {"n": g.mission + 1, "of": len(missions.MISSIONS), "title": ms.title, "why": ms.why, "how": ms.how,
+        mission = {"n": g.mission + 1, "of": len(missions.MISSIONS), "title": ms.title, "why": ms.why, "how": ms.how, "click": ms.click,
                    "subject": ms.subject}
-    nxt = missions.next_bash_lesson(s)
-    out["guide"] = {"mission": mission, "tips": [{"subject": k, "text": tip} for k, tip in missions.strategy_tips(s)[:4]],
-                    "next_lesson": {"id": nxt, "title": LESSONS[nxt].title, "try": LESSONS[nxt].try_it} if nxt else None}
+    out["guide"] = {"mission": mission, "tips": [{"subject": k, "text": tip} for k, tip in missions.strategy_tips(s)[:4]]}
 
     # ---------------------------------------------------------- customers
     level1 = g.level == 1
@@ -127,9 +125,10 @@ def snapshot(s, runner) -> dict:
                       "open": (e.kind == "decision" and not e.done and e.ref != "offer")
                       or (e.kind == "challenge" and g.challenges.get(e.ref) == "open")}
                      for e in reversed(g.emails)]
-    out["challenges"] = [{"id": cid, "subject": missions.BY_ID[cid].subject, "title": missions.BY_ID[cid].title, "text": missions.BY_ID[cid].text,
-                          "state": st, "needs_value": "Then: answer" not in missions.BY_ID[cid].text}
-                         for cid, st in g.challenges.items()]
+    out["challenges"] = [{"id": cid, "subject": ch.subject, "title": ch.title, "text": ch.text, "state": st,
+                          "needs_value": "Then: answer" not in ch.text, "files": missions.practice_files(s, ch) if st == "open" else [],
+                          "terminal": ch.subject == "terminal" or cid == "d5"}      # these are solved by typing commands
+                         for cid, st, ch in ((cid, st, missions.BY_ID[cid]) for cid, st in g.challenges.items())]
     out["notebook"] = [{"key": k, "name": LESSONS[k[3:]].title if k.startswith("sh_") else TERMS[k].name,
                         "subject": of_entry(k),
                         "status": p.bash_status(k[3:]) if k.startswith("sh_") else p.term_status(k)}
@@ -142,7 +141,7 @@ def snapshot(s, runner) -> dict:
     from ..learn.sources import SOURCES, CHECKED
     out["map"] = {"here": founder_map.current_phase(g), "checked": CHECKED,
                   "phases": [{"title": ph.title, "goal": ph.goal, "work": ph.work, "time": ph.time, "italy": ph.italy,
-                              "crossing": ph.crossing, "done_when": ph.done_when, "trap": ph.trap, "game": ph.game,
+                              "crossing": {k: ph.crossing[k] for k in PILLARS}, "done_when": ph.done_when, "trap": ph.trap, "game": ph.game,
                               "terms": [t for t in ph.terms],
                               "sources": [{"title": SOURCES[x].title, "url": SOURCES[x].url, "kind": SOURCES[x].kind}
                                           for x in ph.sources]} for ph in founder_map.PHASES]}
@@ -151,25 +150,30 @@ def snapshot(s, runner) -> dict:
 
 
 def course(s) -> dict:
-    """The nine stages with progress; the browser shows this and sends `course ...` commands."""
-    from ..learn import product, roadmap
+    """The stages, the library and What's current; the browser shows this and sends `course ...` commands."""
+    from ..learn import current, product, roadmap
     from ..learn.missions import BY_ID
+    from ..learn.roadmap_types import Say
     from ..learn.sources import SOURCES
     p, nxt = s.profile, roadmap.next_mission(s.profile)
 
     def mission(m) -> dict:
         m = roadmap.tailored(p, m)
-        return {"id": m.id, "title": m.title, "why": m.why, "steps": m.steps, "files": [{"path": f, "content": c} for f, c in m.files],
+        return {"id": m.id, "title": m.title, "why": m.why, "place": m.place, "steps": [{"text": x, "say": isinstance(x, Say)} for x in m.steps], "files": [{"path": f, "content": c} for f, c in m.files],
                 "example": m.example, "ask": m.ask, "done": m.id in p.course, "asks_product": roadmap.must_ask(p, m)}
-    return {"next": nxt.id if nxt else "", "product": {"kind": product.chosen(p), **product.current(p)}, "stages": [
-        {"n": st.n, "title": st.title, "picture": st.picture, "goal": st.goal, "lasts": st.lasts, "tools": st.tools, "game": st.game, "yours": st.yours, "example": st.example,
+
+    def stage(st) -> dict:
+        return {
+         "n": st.n, "pillar": st.pillar, "title": st.title, "picture": st.picture, "goal": st.goal, "lasts": st.lasts, "tools": st.tools, "game": st.game, "yours": st.yours, "example": st.example,
          "state": st.state, "progress": roadmap.progress(p, st),
          "lessons": [{"id": x, "title": LESSONS[x].title, "try": LESSONS[x].try_it, "status": p.bash_status(x)} for x in st.lessons],
          "drills": [{"id": d, "title": BY_ID[d].title, "done": bool(p.mechanics.get("challenge_" + d)),
                      "open": s.game.challenges.get(d) == "open"} for d in st.drills],
          "missions": [mission(m) for m in st.missions],
          "ideas": [{"id": x, "title": TERMS[x].name, "done": p.term_status(x) in ("practiced", "mastered")} for x in st.ideas],
-         "sources": [{"title": SOURCES[x].title, "url": SOURCES[x].url} for x in st.sources]} for st in roadmap.STAGES]}
+         "sources": [{"title": SOURCES[x].title, "url": SOURCES[x].url} for x in st.sources]}
+    return {"next": nxt.id if nxt else "", "product": {"kind": product.chosen(p), **product.current(p)}, "pillars": roadmap.PILLARS,
+            "stages": [stage(st) for st in roadmap.STAGES], "library": [stage(st) for st in roadmap.LIBRARY], "current": current.as_data()}
 
 
 def glossary(s) -> dict:

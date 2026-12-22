@@ -1,22 +1,24 @@
 # Founder's Sim
 
-A startup-founder simulator you play inside a **simulated bash shell**.
+Practise **working with AI agents** and **running a startup**, in a game you play in your browser.
 
-You are an 18-year-old solo founder. Your company is a folder: emails, customer interviews, term sheets
-and metrics are files you read with real commands (`ls`, `cat`, `grep`, pipes). You build the product by
-directing AI agents, find customers, raise money (or don't), and try not to run out of cash or energy.
+You are an 18-year-old solo founder. You talk to customers, build the product by directing AI agents, find
+customers, raise money (or don't), and try not to run out of cash or energy.
 
-It is a learning tool first and a game second. By the end of a few runs you will know:
+It is a learning tool first and a game second. It has two pillars:
 
-- **the terminal**: about 50 real bash commands and shell features (pipes, redirection, wildcards,
-  quoting, scripts, permissions) and how to combine them - 51 lessons in all, 13 of them on git and what is inside `.git`
-- **agentic AI**: specs, context, tool use, review, tests, evals, parallel agents, guardrails, technical debt
-- **startups, venture capital and corporate finance**: 215 terms, each explained when it first matters,
-  with your own company's numbers, and saved in an in-game notebook. Every entry says how long it stays true
-  (a lasting principle, current practice, or law & numbers to re-check); researched entries show their sources
-  and the month they were checked
-- **how it really works in Italy and the EU**: Partita IVA and the flat-rate regime, SRL/SRLS, startup
-  innovativa, VAT, e-invoicing, GDPR, the EU AI Act, Italian SAFEs, Smart&Start - amounts are in euro
+- **working with AI**: specs, context, plans, review, tests, parallel agents, guardrails. You practise on small
+  disasters in the game, then on your own real product in the Claude app. A page called **What's current** keeps
+  what changes every few months, with the date it was last checked
+- **startup know-how**: customers, pricing, venture capital and corporate finance, each idea explained when it first
+  matters, with your own company's numbers. Italy and the EU first (Partita IVA, SRL/SRLS, startup innovativa, VAT,
+  GDPR, the EU AI Act, Smart&Start), amounts in euro
+
+Together that is 215 terms in an in-game notebook. Every entry says how long it stays true (a lasting principle, current
+practice, or law & numbers to re-check); researched entries show their sources and the month they were checked.
+
+There is also an optional **library**: 51 lessons on the terminal and git, for the day you need them. Underneath, the game is a
+simulated bash shell, and you can play it there too.
 
 Nothing you type in the game can touch your real computer: every command works on a virtual filesystem.
 
@@ -206,13 +208,14 @@ pip install -r requirements.txt
 
 ### 7. Play
 
-Maximise the terminal window first: the game needs at least about 110 characters of width.
-
 ```bash
-python3 -m founders_sim
+python3 -m founders_sim --web
 ```
 
-The first run is a guided tutorial. `quit` saves and leaves; the game also saves every week.
+It opens `http://localhost:8765` in your browser (on WSL it asks Windows to open it). The first run is a guided tutorial that
+says where to click. Leave the terminal window running while you play. `Ctrl+C` there stops the game, and your company is saved.
+
+Rather type? `python3 -m founders_sim` plays the same company in the terminal. Make that window at least 110 characters wide.
 
 Next time, the whole routine is three commands:
 
@@ -225,7 +228,7 @@ source .venv/bin/activate
 ```
 
 ```bash
-python3 -m founders_sim
+python3 -m founders_sim --web
 ```
 
 To get the newest version of the game later, run `git pull` inside the folder.
@@ -275,11 +278,28 @@ Budget about 20 minutes. (These steps follow the official documentation; they ha
    pip install -r requirements.txt
    ```
 
-7. Make the window wide, and [play](#7-play).
+7. [Play](#7-play).
 
-Once you play, `course 1.1` sets up the rest of your computer.
+## Playing in your browser
 
-## Playing
+This is the main way to play. The app has four tabs:
+
+| Tab | What's there |
+|---|---|
+| **Company** | dashboard and charts, the three ways to win, customers and pricing, the sales pipeline, investors, term sheets, cap table, loans, team, inbox |
+| **Agents** | the roadmap, a spec editor with `spec check`, running agents, their reports and test logs, review and merge, workflow upgrades |
+| **Learn** | the **Course** (missions for your real product, drills), **What's current**, the map and notebook, practice quiz, 18 playable **Concept labs**, **Videos**, and the optional **Library** |
+| **Terminal** | the simulated shell over the same company folder |
+
+Every button runs a real shell command, and the app shows you which one ("You ran `interview maria`"),
+so nothing happens behind your back. Terminal and web share one save: you can switch
+between `python3 -m founders_sim` and `--web` whenever you like, and git sync works the same way.
+
+`--port 9000` picks another port; `--no-browser` skips opening the browser.
+
+## Playing in the terminal
+
+Every button in the browser runs one of these commands. You can type them in the Terminal tab too.
 
 | Key / command | What it does |
 |---|---|
@@ -292,23 +312,26 @@ Once you play, `course 1.1` sets up the rest of your computer.
 | `videos` | hand-picked videos and interactive pages (`videos safe`, `videos pipe`) |
 | `growth` | where customers come from and why they leave |
 | `next` | end the week |
-| `course`, `course 2`, `course 2.1` | the nine-stage course: lessons and drills here, missions on your own laptop, Windows or Mac (stages 1, your computer, 2, git, and 3, directing agents with Claude Code, are complete; the others are marked as planned) |
+| `course`, `course 1`, `course 1.1` | the course: two pillars, practised on your own real product in the Claude app. Stages 1 (directing agents) and 2 (the safety net) are ready, the others are marked as planned |
+| `course drill d2` | a small disaster to practise on |
+| `course current` | how working with AI is done today, with sources and the date it was checked |
+| `course library` | everything about the terminal, git by hand and Claude Code in a terminal. Optional |
 | `course product`, `course example` | what you are building in the course (your own idea, or the exam planner as practice), and the example's finished one-page spec |
 | `cd ~/company/product/code`, `git log --oneline --graph` | your product's code: a git repository where every agent run is a branch |
 | `notebook`, `glossary` | everything you have learned / the whole curriculum, with a progress bar per subject (`glossary agents` shows one) |
-| `challenges` | puzzles from your mentor: combine shell commands, or judge an AI agent's work |
+| `challenges` | puzzles from your mentor: judge and steer an AI agent's work |
 | `quit` | save and leave (the game also autosaves every week) |
 | Tab | complete a command, path or name; press again for a menu |
 | ↑ / Ctrl+R | previous commands / search your history |
 | → | accept the grey suggestion |
 
-You train three subjects at the same time, and every lesson, mission and challenge says which one:
+Every lesson, mission and challenge says what it trains:
 
 | Label | What it is | Does it work outside the game? |
 |---|---|---|
-| **TERMINAL** | real bash: `ls`, `grep`, pipes, scripts | Yes, the same on any Linux computer |
 | **AGENTS** | agentic engineering: writing specs, reviewing and testing what AI agents do | The habits yes; the commands (`agent`, `review`) belong to the game |
 | **STARTUP** | customers, money, investors | The knowledge yes; the commands (`pitch`, `price`) belong to the game |
+| **TERMINAL** | the optional library: `ls`, `grep`, pipes, scripts, git | Yes, the same on any Linux computer |
 
 Not sure whether a command is real? `which pitch` shows a game folder (`/opt/founders-sim/bin`), and the end of
 `man pitch` says what you would do in real life.
@@ -336,32 +359,6 @@ Show your learner profile (curriculum progress across all runs).
 
 Your profile, save file and command history live in `~/.founders_sim/` on your real disk — the only real
 files the game writes.
-
-## Playing in your browser
-
-Prefer windows, buttons and charts? The same game runs as a web app on your own computer:
-
-```bash
-python3 -m founders_sim --web
-```
-
-It opens `http://localhost:8765` in your browser (on WSL it asks Windows to open it). Leave the terminal
-window running while you play; press `Ctrl+C` there to stop - the game is saved.
-
-The app has the same company in four workspaces:
-
-| Tab | What's there |
-|---|---|
-| **Company** | dashboard and charts, the three ways to win, customers and pricing, the sales pipeline, investors, term sheets, cap table, loans, team, inbox |
-| **Agents** | the roadmap, a spec editor with `spec check`, running agents, their reports and test logs, review and merge, workflow upgrades |
-| **Terminal** | the real simulated shell over the same company folder |
-| **Learn** | the Founder's map (the real journey of a solo founder, and where you are), the tutor, your progress in the three subjects, practice quiz, challenges, the Founder's Notebook and the whole curriculum. Two more pages: **Concept lab** (18 playable animations) and **Videos** |
-
-Every button runs a real shell command, and the app shows you which one ("You ran `interview maria`"),
-so the terminal keeps teaching you while you click. Terminal and web share one save: you can switch
-between `python3 -m founders_sim` and `--web` whenever you like, and git sync works the same way.
-
-`--port 9000` picks another port; `--no-browser` skips opening the browser.
 
 ## Playing on two computers (desktop and laptop)
 

@@ -36,6 +36,8 @@ SOURCES: dict[str, Source] = {
     "github_add_code": Source("GitHub Docs - Adding locally hosted code to GitHub",
                               "https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/"
                               "adding-locally-hosted-code-to-github", "official"),
+    "github_revert": Source("GitHub Docs - Reverting a pull request",
+                            "https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/reverting-a-pull-request", "official"),
     "github_secrets": Source("GitHub Docs - Removing sensitive data from a repository",
                              "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/"
                              "removing-sensitive-data-from-a-repository", "official"),
@@ -96,7 +98,7 @@ SOURCES: dict[str, Source] = {
                                 "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents", "official"),
     "claude_code_features": Source("Claude Code docs - Skills, subagents, hooks and plugins in the Agent SDK",
                                    "https://code.claude.com/docs/en/agent-sdk/claude-code-features", "official"),
-    # ---------------------------------------------------- the learner's own computer (course, stage 1)
+    # ---------------------------------------------------- the learner's own computer (library, shelf t1)
     "wsl_files": Source("Microsoft Learn - Working across Windows and Linux file systems", "https://learn.microsoft.com/en-us/windows/wsl/filesystems", "official"),
     "wsl_idle": Source("Microsoft Learn - WSL settings (instanceIdleTimeout: when Ubuntu is switched off)",
                        "https://learn.microsoft.com/en-us/windows/wsl/wsl-config", "official"),
@@ -108,6 +110,12 @@ SOURCES: dict[str, Source] = {
     "icloud_desktop": Source("Apple Support - Add your Desktop and Documents files to iCloud Drive", "https://support.apple.com/en-us/109344", "official"),
     "zsh_comments": Source("zsh manual - Options (INTERACTIVE_COMMENTS)", "https://zsh.sourceforge.io/Doc/Release/Options.html", "official"),
     "tmux_start": Source("tmux wiki - Getting started", "https://github.com/tmux/tmux/wiki/Getting-Started", "official"),
+    "cc_web_start": Source("Claude Code docs - Get started in the cloud (GitHub, modes, reviewing)", "https://code.claude.com/docs/en/web-quickstart", "official"),
+    "cc_web": Source("Claude Code docs - Use Claude Code in the cloud", "https://code.claude.com/docs/en/claude-code-on-the-web", "official"),
+    "cc_cloud_env": Source("Claude Code docs - Cloud environments (what a session takes from your repository)", "https://code.claude.com/docs/en/cloud-environments", "official"),
+    "cc_modes": Source("Claude Code docs - Permission modes", "https://code.claude.com/docs/en/permission-modes", "official"),
+    "cc_skills": Source("Claude Code docs - Extend Claude with skills", "https://code.claude.com/docs/en/skills", "official"),
+    "cc_routines": Source("Claude Code docs - Automate work with scheduled tasks", "https://code.claude.com/docs/en/routines", "official"),
     "cc_quickstart": Source("Claude Code docs - Quickstart (install, account, first session)", "https://code.claude.com/docs/en/quickstart", "official"),
     "cc_memory": Source("Claude Code docs - How Claude remembers your project (CLAUDE.md)", "https://code.claude.com/docs/en/memory", "official"),
     "cc_best": Source("Claude Code docs - Best practices", "https://code.claude.com/docs/en/best-practices", "official"),

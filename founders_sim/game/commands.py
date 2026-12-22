@@ -21,7 +21,7 @@ from ..shell.interpreter import Ctx, Shell
 from ..learn import notebook, missions, product, roadmap, situations
 from ..learn.terms import TERMS
 from ..learn.bash_lessons import LESSONS
-from ..learn.roadmap_types import MACHINES
+from ..learn.roadmap_types import MACHINES, Say
 from ..learn.subjects import SUBJECTS, manual_section, tag
 from .state import STAGES
 from .scenarios import scenario_of, shown_ideas
@@ -111,7 +111,7 @@ def cmd_status(ctx: Ctx):
         todo.append("an acquisition offer is on the table (`mna`)")
     open_ch = [c for c, v in g.challenges.items() if v == "open"]
     if open_ch:
-        todo.append(f"shell challenges: {', '.join(open_ch)}")
+        todo.append(f"challenges: {', '.join(open_ch)}")
     target = engine.win_targets(g)["profit_mrr"]
     t.add_row("Win target", f"MRR {money(target)}", "Progress", f"{min(100, m['mrr'] / target * 100):.0f}%  (`goals`)")
     body = Group(t, Text("\n" + ("Waiting for you: " + "; ".join(todo) if todo else "Nothing waiting. `tutor` suggests a next step."),
@@ -181,7 +181,7 @@ def cmd_map(ctx: Ctx):
 
 
 def cmd_course(ctx: Ctx):
-    """`course`: the nine stages, their missions on your own computer, and the drills here."""
+    """`course`: the two pillars, their missions for your own product, the drills here, and the library."""
     s = S(ctx)
     args = list(ctx.args)
     if not args:
@@ -197,25 +197,67 @@ def cmd_course(ctx: Ctx):
         return 0
     if args[0] in roadmap.MISSIONS:
         return course_mission(ctx, s, roadmap.MISSIONS[args[0]])
-    if args[0].isdigit() and 1 <= int(args[0]) <= len(roadmap.STAGES):
-        return course_stage(ctx, s, roadmap.STAGES[int(args[0]) - 1])
-    return usage(ctx, "course [stage | mission | done <mission> | drill <drill> | product [change] | example]    for example: course 2, course 2.1, course drill g1")
+    if args[0] in roadmap.BY_KEY:
+        return course_stage(ctx, s, roadmap.BY_KEY[args[0]])
+    if args[0] == "library":
+        return course_library(ctx, s)
+    if args[0] == "current":
+        return course_current(ctx, s)
+    return usage(ctx, "course [stage | mission | done <mission> | drill <drill> | product [change] | example | current | library]    "
+                      "for example: course 1, course 1.1, course drill d2")
 
 
 def course_overview(ctx: Ctx, s: Session) -> int:
-    ctx.line("The course: from your laptop to a company that runs by itself.")
-    ctx.line("Half in this simulator, half on your own computer, building one small real product.")
-    if product.chosen(s.profile):
-        ctx.line(f"You are building: {product.current(s.profile)['name']}   (course product)")
-    ctx.line()
-    for st in roadmap.STAGES:
-        p = roadmap.progress(s.profile, st)
-        parts = [f"{p[k]}/{p[k + '_total']} {k}" for k in ("lessons", "ideas", "drills", "missions") if p[k + "_total"]]
-        ctx.line(f" {st.n}  {st.title:<22}{', '.join(parts) if parts else 'planned'}" + ("   (missions planned)" if st.state == "sim only" else ""))
-    ctx.line("\n'planned' means not built yet. Open a stage:  course 2")
-    m = roadmap.next_mission(s.profile)
+    p = s.profile
+    ctx.line("The course: two pillars, and one small real product you build along the way.")
+    if product.chosen(p):
+        ctx.line(f"You are building: {product.current(p)['name']}   (course product)")
+    for pillar, title in roadmap.PILLARS.items():
+        ctx.line(f"\n{title}")
+        if pillar == "startup":
+            known = p.by_subject()["startup"]
+            ctx.line(f"    Learned by playing this game: {known['mastered']} of {known['total']} words mastered   (glossary startup)")
+        for st in roadmap.STAGES:
+            if st.pillar == pillar:
+                ctx.line(f" {st.n}  {st.title:<22}{_counts(p, st)}")
+    ctx.line("\nWHAT'S CURRENT: how these things are done today, and when that was checked   (course current)")
+    ctx.line("LIBRARY, optional: the terminal, git by hand, Claude Code in a terminal     (course library)")
+    ctx.line("\n'planned' means not built yet. Open a stage:  course 1")
+    m = roadmap.next_mission(p)
     if m:
-        ctx.line(f"Next on your laptop:    course {m.id}   {m.title}")
+        ctx.line(f"Next for your own product:    course {m.id}   {m.title}")
+    return 0
+
+
+def _counts(profile, st) -> str:
+    p = roadmap.progress(profile, st)
+    if st.state == "planned":
+        return "planned"
+    return ", ".join(f"{p[k]}/{p[k + '_total']} {k}" for k in ("missions", "drills", "ideas", "lessons") if p[k + "_total"])
+
+
+def course_library(ctx: Ctx, s: Session) -> int:
+    ctx.line("The library: optional. Take a book from it on the day you need it.\n")
+    for st in roadmap.LIBRARY:
+        ctx.line(f" {st.n}  {st.title:<28}{_counts(s.profile, st)}")
+    ctx.line("\nOpen a shelf:  course t1")
+    ctx.line("\nThe only commands worth knowing without the library:")
+    for cmd, what in (("cd <folder>", "go somewhere"), ("ls", "what is here?"), ("cat <file>", "read a file"), ("Ctrl+C", "stop a program that hangs"),
+                      ("git status", "did anything change?"), ("git diff", "what exactly changed?"), ("git restore <file>", "throw an unsaved change away")):
+        ctx.line(f"  {cmd:<20} {what}")
+    return 0
+
+
+def course_current(ctx: Ctx, s: Session) -> int:
+    from ..learn import current
+    from ..learn.sources import SOURCES
+    ctx.line("What's current: how working with AI is done today\n")
+    ctx.line(textwrap.fill(current.freshness(), 78))
+    for x in current.PRACTICES:
+        ctx.line(f"\n{x.title.upper()}")
+        _para(ctx, "Lasts", x.lasts)
+        _para(ctx, "Now", x.now)
+        ctx.line("          " + "\n          ".join(SOURCES[i].url for i in x.sources))
     return 0
 
 
@@ -226,7 +268,7 @@ def _para(ctx: Ctx, label: str, text: str) -> None:
 def course_stage(ctx: Ctx, s: Session, st) -> int:
     from ..learn.sources import SOURCES
     p = s.profile
-    ctx.line(f"Stage {st.n}: {st.title}\n")
+    ctx.line(f"{'Library' if st.pillar == 'terminal' else 'Stage'} {st.n}: {st.title}\n")
     for label, text in (("Picture", st.picture), ("Goal", st.goal), ("Lasts", st.lasts), ("Tools now", st.tools), ("In game", st.game), ("Yours", st.yours),
                         ("Example", st.example and "the exam planner: " + st.example)):
         if text:
@@ -235,24 +277,24 @@ def course_stage(ctx: Ctx, s: Session, st) -> int:
         ctx.line("\nThis stage is planned, not built yet.")
         return 0
     mark = lambda ok: "✔" if ok else "○"
-    todo = [x for x in st.lessons if p.bash_status(x) not in ("practiced", "mastered")]
-    ctx.line(f"\nLESSONS here ({len(st.lessons) - len(todo)}/{len(st.lessons)}): you meet each one by using it")
-    for x in (st.lessons if len(st.lessons) <= 15 else todo[:8]):
-        ctx.line(f"  {mark(x not in todo)} {LESSONS[x].title:<46}{LESSONS[x].try_it if x in todo else ''}".rstrip())
-    if st.ideas:
-        ctx.line("\nIDEAS here: learned in the game; open one with  nb <word>")
-        for x in st.ideas:
-            ctx.line(f"  {mark(p.term_status(x) in ('practiced', 'mastered'))} {TERMS[x].name:<52}nb {x}")
+    if st.missions:
+        ctx.line("\nMISSIONS in your own terminal" if st.pillar == "terminal" else "\nMISSIONS for your own product, in the Claude app")
+        for m in st.missions:
+            ctx.line(f"  {mark(m.id in p.course)} {m.title:<52}course {m.id}")
     if st.drills:
         ctx.line("\nDRILLS here: small disasters, safe to fail")
         for d in st.drills:
             ctx.line(f"  {mark(p.mechanics.get('challenge_' + d))} {missions.BY_ID[d].title:<52}course drill {d}")
-    if st.missions:
-        ctx.line("\nMISSIONS on your own laptop")
-        for m in st.missions:
-            ctx.line(f"  {mark(m.id in p.course)} {m.title:<52}course {m.id}")
-    else:
-        ctx.line("\nMissions for your own laptop: planned, not built yet.")
+    if st.ideas:
+        ctx.line("\nIDEAS here: learned in the game; open one with  nb <word>")
+        for x in st.ideas:
+            ctx.line(f"  {mark(p.term_status(x) in ('practiced', 'mastered'))} {TERMS[x].name:<52}nb {x}")
+    if st.lessons:
+        todo = [x for x in st.lessons if p.bash_status(x) not in ("practiced", "mastered")]
+        ctx.line(f"\nTERMINAL ({len(st.lessons) - len(todo)}/{len(st.lessons)}): " + ("read one with  man <command>  or by trying it" if st.pillar == "terminal"
+                                                                              else "the few commands worth knowing, explained when you use them"))
+        for x in (st.lessons if len(st.lessons) <= 15 else todo[:8]):
+            ctx.line(f"  {mark(x not in todo)} {LESSONS[x].title:<46}{LESSONS[x].try_it if x in todo else ''}".rstrip())
     if st.sources:
         ctx.line("\nSources: " + "\n         ".join(SOURCES[x].url for x in st.sources))
     return 0
@@ -289,10 +331,11 @@ def ask_product(s: Session) -> bool:
         product.use_own(s.profile, answers)
     s.profile.save()
     s.good("You are building: " + rich_escape(product.current(s.profile)["name"]))
-    stale = [text for mid, text in (("2.5", "SPEC.md (`course 2.5`)"), ("3.2", "the first lines of CLAUDE.md (`course 3.2`)"))
-             if mid in s.profile.course]
+    done = s.profile.course
+    stale = [text for ids, text in ((("1.2", "t2.5"), "SPEC.md (`course 1.2`)"), (("1.3", "t3.2"), "the first lines of CLAUDE.md (`course 1.3`)"))
+             if any(x in done for x in ids)]
     if stale:
-        s.note("Your finished missions stay finished. In ~/my-product, update " + " and ".join(stale) + ".")
+        s.note("Your finished missions stay finished. In my-product, update " + " and ".join(stale) + ".")
     return True
 
 
@@ -301,9 +344,13 @@ def course_mission(ctx: Ctx, s: Session, m) -> int:
         return 1
     m = roadmap.tailored(s.profile, m)
     done = m.id in s.profile.course
-    ctx.line(f"Mission {m.id}: {m.title}{'   ✔ done' if done else ''}\nIn your REAL terminal, not here. Leave the game open and use a second window.\n")
-    if not s.profile.machine and m.id != "1.1":
-        ctx.line("(On a Mac, do `course 1.1` first: it takes a minute, and lines with a # note fail without it.)\n")
+    ctx.line(f"Mission {m.id}: {m.title}{'   ✔ done' if done else ''}")
+    if m.place == "app":
+        ctx.line("In the Claude app (claude.ai/code), not here. Leave the game open.\n")
+    else:
+        ctx.line("In your REAL terminal, not here. Leave the game open and use a second window.\n")
+        if not s.profile.machine and m.id != "t1.1":
+            ctx.line("(On a Mac, do `course t1.1` first: it takes a minute, and lines with a # note fail without it.)\n")
     _para(ctx, "Why", m.why)
     ctx.line()
     for i, step in enumerate(m.steps, 1):
@@ -317,7 +364,9 @@ def course_mission(ctx: Ctx, s: Session, m) -> int:
 
 
 def step_text(start: str, step: str) -> str:
-    """Prose is wrapped; a line that begins with a command is left alone, so it can be copied."""
+    """Prose is wrapped; a command or a message for Claude is left alone, so it can be copied."""
+    if isinstance(step, Say):
+        return f"{start}Say to Claude:\n\n{step}\n"
     if len(start + step) <= 90 or not step[0].isupper():
         return start + step
     return textwrap.fill(start + step, 78, subsequent_indent=" " * len(start), break_on_hyphens=False, break_long_words=False)
@@ -326,7 +375,7 @@ def step_text(start: str, step: str) -> str:
 def course_done(ctx: Ctx, s: Session, mid: str, pasted: str) -> int:
     m = roadmap.MISSIONS.get(mid)
     if m is None:
-        return ctx.fail(f"{mid or '(nothing)'}: no such mission. `course 2` lists them")
+        return ctx.fail(f"{mid or '(nothing)'}: no such mission. `course 1` lists them")
     if not pasted:
         pasted = s.io.ask(f"{m.ask.rstrip('.')} (never paste passwords or keys):")
     problem = roadmap.finish(s.profile, m, pasted)
@@ -334,8 +383,8 @@ def course_done(ctx: Ctx, s: Session, mid: str, pasted: str) -> int:
         s.bad("Not yet. " + problem.replace("[", "\\["))
         return 1
     s.profile.save()
-    s.good(f"Mission {m.id} done, on a real computer: {m.title}.")
-    if m.id == "1.1":
+    s.good(f"Mission {m.id} done, for real: {m.title}.")
+    if m.id == "t1.1":
         s.note(f"Your computer: {MACHINES[s.profile.machine]}. The missions now show only its steps.")
     following = roadmap.next_mission(s.profile)
     s.note(f"Next: `course {following.id}` - {following.title}" if following else
@@ -345,8 +394,10 @@ def course_done(ctx: Ctx, s: Session, mid: str, pasted: str) -> int:
 
 def course_drill(ctx: Ctx, s: Session, cid: str) -> int:
     ch = missions.BY_ID.get(cid)
-    if ch is None or ch.setup is None:
+    if ch is None:
         return ctx.fail(f"{cid or '(nothing)'}: no such drill. Try: " + ", ".join(d for st in roadmap.STAGES for d in st.drills))
+    if not (ch.setup or ch.files or ch.ready(s)):     # these puzzles ask about your own company's files
+        return ctx.fail(f"{cid}: your company is too young for this puzzle. Play on, and try again in some weeks.")
     missions.open_challenge(s, ch)
     s.learn(*ch.terms)                                # the ideas you need for it, if you have not met them
     ctx.line(f"Drill {cid}: {ch.title}\n")
@@ -1170,14 +1221,16 @@ GAME_MAN = {
     "reply": ("reply - answer a decision email", "reply inbox/<file>", "Opens the choices for an email that needs a decision."),
     "notebook": ("notebook - the Founder's Notebook", "notebook | notebook <term> | notebook search <text>   (alias: nb)",
                  "Everything you've been taught in this run. Entries are also files in ~/company/notebook."),
-    "course": ("course - nine stages, half here, half on your own laptop",
-               "course | course <stage> | course <mission> | course done <mission> | course drill <drill> | course product [change] | course example   (alias: roadmap)",
-               "The road from a laptop to a company that runs by itself. Each stage has lessons and drills in this simulator, and "
-               "missions in your REAL terminal that build one small real product. `course 2.1` shows a mission; when it is done, "
-               "`course done 2.1` asks you to paste one line as proof. The game cannot see your computer and does not keep what you "
-               "paste. Never paste passwords or keys. `course drill g1` (git) or `course drill d1` (directing agents) sets up a small disaster to practise on. `course product` says what you are building: your own idea, or the exam planner that serves as the example. Those three answers stay in your profile. `course example` prints the example's one-page spec."),
-    "glossary": ("glossary - curriculum map", "glossary [terminal|agents|startup]   (alias: gl)",
-                 "Your progress in each of the three subjects, then every term by stage, coloured by mastery across all your "
+    "course": ("course - two pillars, practised on your own real product",
+               "course | course <stage> | course <mission> | course done <mission> | course drill <drill> | course product [change] | course example | "
+               "course current | course library   (alias: roadmap)",
+               "Working with AI, and startup know-how. Drills happen here: `course drill d2` sets up a small disaster to practise on. Missions "
+               "happen in the Claude app, on your own product: `course 1.1` shows one, and when it is done `course done 1.1` asks you to paste one "
+               "line as proof. The game cannot see your computer and does not keep what you paste. Never paste passwords or keys. "
+               "`course current` says how things are done today and when that was checked. `course library` has everything about the terminal; "
+               "it is optional. `course product` says what you are building, `course example` prints the example's one-page spec."),
+    "glossary": ("glossary - curriculum map", "glossary [agents|startup|terminal]   (alias: gl)",
+                 "Your progress in each subject, then every term by stage, coloured by mastery across all your "
                  "runs. Name a subject to see only that one."),
     "lab": ("lab - concept labs: guess, then see the idea move", "lab | lab <name or term> [your guess]",
             "18 small animations for ideas that are easier to see than to read: the leaky bucket (churn), the runway, "
@@ -1187,11 +1240,11 @@ GAME_MAN = {
     "videos": ("videos - hand-picked videos and interactive pages", "videos | videos <term or word>",
                "Links to people who explain an idea better than text can, sorted by topic: `videos safe`, `videos pipe`, "
                "`videos interactive`. Pipe it: `videos | grep -i git`."),
-    "tutor": ("tutor - what to learn next", "tutor   (alias: todo)", "What to do next in each subject: a shell skill (TERMINAL), your agents (AGENTS) and the company (STARTUP), "
+    "tutor": ("tutor - what to learn next", "tutor   (alias: todo)", "What to do next in each pillar: your agents (AGENTS) and the company (STARTUP), "
               "with vocabulary to practise."),
     "quiz": ("quiz - practise vocabulary", "quiz", "1 hour of office hours with your advisor: three questions on terms you haven't mastered."),
     "challenges": ("challenges - puzzles from your mentor", "challenges",
-                   "Lists your mentor's challenges: shell puzzles (c1, c2...) and judging an agent's work (a1, a2...)."),
+                   "Lists your open challenges. Your mentor sends the ones about working with agents (a1, d1...). The shell puzzles (c1...) are in the library: `course t1`."),
     "answer": ("answer - answer a challenge", "answer <id> <answer>", "Example: answer c1 7"),
     "help": ("help - list all commands", "help [command]", "Lists game commands by group and subject, and the real shell commands available. `help <command>` is the same as `man <command>`."),
     "dash": ("dash - full-screen dashboard", "dash", "Live company dashboard. Press q to return to the shell."),
@@ -1238,7 +1291,8 @@ def _complete_table(s: Session) -> dict:
         "mna": lambda: ["explore", "show", "negotiate", "accept", "decline"],
         "map": lambda: ["1", "2", "3", "4", "5", "6", "7", "sources"],
         "glossary": lambda: list(SUBJECTS),
-        "course": lambda: ["done", "drill", "product", "change", "example", *"123456789", *roadmap.MISSIONS, *(d for st in roadmap.STAGES for d in st.drills)],
+        "course": lambda: ["done", "drill", "product", "change", "example", "current", "library", *roadmap.BY_KEY, *roadmap.MISSIONS,
+                           *(d for st in roadmap.BY_KEY.values() for d in st.drills)],
         "git": lambda: _git_words(s),
         "lab": lambda: list(LABS), "videos": lambda: sorted({t for v in VIDEOS.values() for t in v.terms + v.lessons}),
         "idea": lambda: ["pick"],
