@@ -1,9 +1,9 @@
-"""Stage 1 missions: the learner's own computer, set up so that work goes fast.
+"""Library shelf t1: the learner's own computer, set up so that work goes fast. Optional.
 
 Whoever plays this already has a terminal that works (the README got them here), so
 nothing here installs a system. Each mission puts one tool within reach.
 
-Steps wrapped in On(...) are for one kind of computer only. Mission 1.1 finds out which
+Steps wrapped in On(...) are for one kind of computer only. Mission t1.1 finds out which
 one it is; until then both are shown, with a label (see roadmap_types.steps_for).
 """
 from __future__ import annotations
@@ -36,7 +36,7 @@ def _shortcut(settings: str) -> list[str]:
 
 WORKBENCH_MISSIONS = [
     RealMission(
-        "1.1", "Which computer is this?",
+        "t1.1", "Which computer is this?",
         "Windows with Ubuntu and a Mac are close cousins, not twins. Once the game knows which one you have, "
         "the missions show only the steps you need.",
         [On("mac", "echo 'setopt interactive_comments' >> ~/.zshrc && source ~/.zshrc"),
@@ -46,7 +46,7 @@ WORKBENCH_MISSIONS = [
          "echo $SHELL      # the program that reads what you type: bash on Ubuntu, zsh on a Mac. They agree on nearly everything here"],
         "Paste the output of:  uname -sr", _known_machine),
     RealMission(
-        "1.2", "The emergency brake",
+        "t1.2", "The emergency brake",
         "Sooner or later a program hangs, or an agent runs something that never ends. You should know the brake before you need it.",
         ["Copy and paste work differently here. Windows Terminal: Ctrl+Shift+C and Ctrl+Shift+V. Mac: Cmd+C and Cmd+V.",
          "Press the up arrow: your last command is back. Ctrl+R and a few letters finds an older one (Ctrl+C leaves the search).",
@@ -57,7 +57,7 @@ WORKBENCH_MISSIONS = [
         "Paste the output of the last command",
         matches(r"^130$", "I expect 130. Type  echo $?  right after you stopped sleep: every new command replaces the number.")),
     RealMission(
-        "1.3", "The toolbox",
+        "t1.3", "The toolbox",
         "A package manager is an app store you type into: one command installs a tool, one updates them all. "
         "Agents will ask to use it, so know what it does.",
         [On("ubuntu", "sudo apt update      # refresh the catalogue. sudo = as administrator: it wants your Linux password, and shows nothing while you type"),
@@ -73,10 +73,10 @@ WORKBENCH_MISSIONS = [
          On("mac", "brew upgrade      # do this now and then: it updates everything brew installed"),
          On("mac", "An Intel Mac, or a macOS older than 15? Homebrew no longer fully supports those, and plans to stop running on Intel "
                    "in or after September 2027. MacPorts (macports.org) is the other way: there it is  sudo port install tmux"),
-         "tmux -V      # you need this one in mission 1.7"],
+         "tmux -V      # you need this one in mission t1.7"],
         "Paste the output of:  tmux -V", matches(r"^tmux \S*\d", "I expect something like:  tmux 3.4      ('command not found' means it is not installed yet)")),
     RealMission(
-        "1.4", "An editor, and a place for your projects",
+        "t1.4", "An editor, and a place for your projects",
         "Agents change many files at once. An editor shows old and new side by side, and reading that will be most of your work.",
         [On("windows", "Install VS Code in Windows, not inside Ubuntu: code.visualstudio.com. Leave 'Add to PATH' ticked."),
          On("windows", "Open it once, go to Extensions and install the one called WSL, by Microsoft. Then open a new Ubuntu window."),
@@ -96,7 +96,7 @@ WORKBENCH_MISSIONS = [
         "Paste the output of the last command",
         matches(r"^\d+\.\d+\.\d+", "I expect only a number, like 1.99.0. 'command not found'? Open a new terminal window first, then check the 'PATH' step.")),
     RealMission(
-        "1.5", "One word to start",
+        "t1.5", "One word to start",
         "Your shell reads a settings file every time it starts. What you write there once, you never type again.",
         ["Is the game in another folder than ~/founders-sim? Then change that in the line with 'alias' below.",
          *(On("ubuntu", x) for x in _shortcut("~/.bashrc")), *(On("mac", x) for x in _shortcut("~/.zshrc")),
@@ -105,7 +105,7 @@ WORKBENCH_MISSIONS = [
         "Paste the output of:  alias play",
         matches(r"play=.*founders_sim", "I expect a line with  play='cd ... founders_sim'. Did the 'source' line run without an error?")),
     RealMission(
-        "1.6", "Your first tool",
+        "t1.6", "Your first tool",
         "A script is a list of commands in a file. Once it exists, you or an agent can run it a thousand times without a typing mistake.",
         ["cd ~/workbench && code greet.sh      # paste the file below and save it",
          "./greet.sh Ada      # refused: permission denied. A new file may be read, not run",
@@ -118,7 +118,7 @@ WORKBENCH_MISSIONS = [
         equals(blob_id(GREETED), f"Not the id I expect. The output must be three greetings and then your line, letter for letter:  {OWN_LINE}"),
         files=(("greet.sh", GREET_FILE),)),
     RealMission(
-        "1.7", "Work that goes on without you",
+        "t1.7", "Work that goes on without you",
         "Close a window and the program in it stops. tmux keeps it running in the background, so an agent can work on while you do something else.",
         ["tmux new -s work      # a bar appears at the bottom: you are inside",
          "for i in $(seq 1000); do echo $i; sleep 1; done      # something that takes a while",

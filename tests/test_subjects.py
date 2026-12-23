@@ -1,4 +1,4 @@
-"""The three subjects (terminal, agents, startup) are labelled everywhere, and
+"""The two pillars (agents, startup) and the terminal library are labelled everywhere, and
 game commands can't be mistaken for real Linux commands."""
 from founders_sim.learn import missions, subjects
 from founders_sim.learn.bash_lessons import LESSONS
@@ -39,8 +39,7 @@ def test_progress_is_counted_per_subject():
     assert total["agents"]["total"] + total["startup"]["total"] == len(TERMS)
     p.credit("spec"); p.credit("spec")
     assert p.by_subject()["agents"]["mastered"] == 1 and p.by_subject()["startup"]["mastered"] == 0
-    p.credit("cash"); p.credit("cash")
-    assert p.weakest_subject() == "terminal"
+    assert p.weakest_subject() == "startup"                 # never the library, however empty it is
 
 
 def notebook_bars(s) -> str:
@@ -52,7 +51,7 @@ def test_glossary_can_show_one_subject():
     s = make_session()
     out = run(s, "glossary")
     assert max(len(line) for line in notebook_bars(s).splitlines()) <= 76      # fits an 80-column panel
-    assert all(x in out for x in ("TERMINAL", "AGENTS", "STARTUP", "Stage 1", "Stage 2", "Shell skills"))
+    assert all(x in out for x in ("AGENTS", "STARTUP", "Stage 1", "Stage 2")) and "Shell skills" not in out
     agents = run(s, "glossary agents")
     assert "Stage 2" in agents and "Stage 1" not in agents and "Shell skills" not in agents
     terminal = run(s, "glossary terminal")
@@ -64,13 +63,14 @@ def test_glossary_can_show_one_subject():
 def test_popups_missions_and_tutor_carry_the_label():
     s = make_session(quiet=False)
     out = run(s, "pwd", "status")
-    assert "TERMINAL · Shell skill" in out and "STARTUP · New concept" in out
+    assert "Shell skill" not in out and "STARTUP · New concept" in out          # pwd goes quietly into the library
+    assert "sh_pwd" in s.game.notebook and "TERMINAL · Shell skill" in run(s, "ls")
     s.learn("spec")
     assert "AGENTS · New concept: Spec" in run(s, "pwd")
-    assert all(m.subject in ("", *subjects.SUBJECTS) for m in missions.MISSIONS)
-    assert {m.subject for m in missions.MISSIONS} >= set(subjects.SUBJECTS)
+    assert {m.subject for m in missions.MISSIONS} == set(subjects.PILLARS) and all(m.click for m in missions.MISSIONS)
+    assert set(subjects.CORE_SHELL) < set(LESSONS)
     tutor = run(s, "tutor")
-    assert tutor.index("TERMINAL") < tutor.index("AGENTS") < tutor.index("STARTUP")
+    assert tutor.index("AGENTS") < tutor.index("STARTUP") and "TERMINAL" not in tutor
 
 
 def open_challenge(cid):
@@ -111,6 +111,6 @@ def test_web_state_carries_the_subjects():
     r.command("pwd")
     state = snapshot(r.session, r)
     assert state["game_commands"]["pitch"] == "startup" and state["game_commands"]["nb"] == ""
-    assert "grep" not in state["game_commands"] and state["guide"]["mission"]["subject"] == "terminal"
+    assert "grep" not in state["game_commands"] and state["guide"]["mission"]["subject"] == "startup"
     assert state["notebook"][0]["subject"] == "terminal" and set(state["profile"]["subjects"]) == set(subjects.SUBJECTS)
     assert [t["subject"] for t in web_glossary(r.session)["tiers"]].count("agents") == 1

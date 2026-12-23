@@ -241,7 +241,7 @@ def finish_run(s: Session) -> None:
     if struggling:
         body.append("Still shaky (answered wrong): " + ", ".join(TERMS[t].name for t in struggling) + "\n", style="yellow")
     body.append(f"\nVocabulary: {counts['mastered']}/{counts['terms']} terms mastered, {counts['practiced']} practiced, "
-                f"{counts['seen']} only seen.\nYour three subjects, over all runs:\n")
+                f"{counts['seen']} only seen.\nYour two pillars, over all runs:\n")
     body.append_text(notebook.subject_bars(p))
     io.print(Panel(body, title="What you learned", border_style="cyan", title_align="left"))
     body = Text()

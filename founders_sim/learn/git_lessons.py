@@ -1,4 +1,4 @@
-"""Git lessons: stage 2 of the course ("Safety net"), from first commit to what is inside .git.
+"""Git lessons: library shelf t2 ("Git by hand"; status, diff and undo belong to stage 2), from first commit to what is inside .git.
 
 Data only: (id, title, what, examples, tip, try_it). bash_lessons.py adds them to
 LESSONS. A lesson unlocks when the player first uses the matching git command
@@ -119,4 +119,4 @@ MAN = ("git - the stupid content tracker", "git <command> [<args>]",
         ("branch, switch, checkout, merge, tag, worktree", "work in parallel"),
         ("cat-file, hash-object, ls-tree, ls-files, rev-parse, check-ignore", "look under the hood")],
        [("git log --oneline --graph --all", "the picture of all branches"), ("git diff main...agent/run_001", "what an agent really changed"),
-        ("course 2", "the course stage that teaches git, with missions for your own laptop")])
+        ("course t2", "the library shelf about git, with missions for your own computer")])

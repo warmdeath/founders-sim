@@ -1410,7 +1410,7 @@ def cmd_git(ctx):
             return 0                                     # no remotes: git prints nothing
         ctx.err({"clone": "fatal: unable to access the repository: Could not resolve host",
                  "remote": "fatal: this simulator has no remotes"}.get(name, "fatal: 'origin' does not appear to be a git repository"))
-        ctx.err("  hint: the sim has no network. You do this one for real: `course 2.7` (a copy that survives your laptop).")
+        ctx.err("  hint: the sim has no network. You do this one for real: `course t2.7` (a copy that survives your laptop).")
         return 128
     if name not in COMMANDS:
         import difflib

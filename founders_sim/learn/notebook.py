@@ -14,7 +14,7 @@ from rich.text import Text
 from .terms import TERMS, TIERS, ORDER, Term
 from .bash_lessons import LESSONS, LEVELS, Lesson
 from .media import labs_for, media_text
-from .subjects import SUBJECTS, of_entry, of_term, tag
+from .subjects import CORE_SHELL, PILLARS, SUBJECTS, of_entry, of_term, tag
 
 STATUS_MARK = {"mastered": "[good]●[/good]", "practiced": "[warn]◐[/warn]", "seen": "○", "unseen": "[dim]·[/dim]"}
 
@@ -139,7 +139,7 @@ def learn(s, term_id: str, silent: bool = False) -> bool:
 
 
 def learn_bash(s, lesson_id: str) -> bool:
-    """Unlock a shell lesson the first time the player uses the command."""
+    """File a shell lesson the first time the player uses the command. Only the short core also explains itself."""
     g = s.game
     key = "sh_" + lesson_id
     if lesson_id not in LESSONS or key in g.notebook:
@@ -150,7 +150,7 @@ def learn_bash(s, lesson_id: str) -> bool:
     _write_entry(s, key, lesson_text(lesson))
     if s.quiet_learning:
         return True
-    if known_before == "mastered":
+    if known_before == "mastered" or lesson_id not in CORE_SHELL:
         return True
     body = Text()
     body.append(lesson.what + "\n")
@@ -211,9 +211,10 @@ def notebook_overview(s):
 
 
 def subject_bars(p, width: int = 12) -> Text:
-    """One progress bar per subject, so you can see which skill lags behind."""
-    out = Text()
-    for key, x in p.by_subject().items():
+    """One progress bar per pillar, so you can see which skill lags behind."""
+    out, progress = Text(), p.by_subject()
+    for key in PILLARS:
+        x = progress[key]
         filled = int(width * x["mastered"] / x["total"])
         out.append(f"{SUBJECTS[key].label:<9}", style=f"bold {SUBJECTS[key].style}")
         out.append("█" * filled + "░" * (width - filled), style=SUBJECTS[key].style)
@@ -224,12 +225,12 @@ def subject_bars(p, width: int = 12) -> Text:
 
 def glossary(s, only: str = ""):
     """The curriculum map: every term by stage, coloured by mastery.
-    `only` limits it to one subject (terminal, agents or startup)."""
+    `only` limits it to one subject. The shell skills show up only when asked for."""
     p = s.profile
     parts = []
     counts = p.counts()
     parts.append(Text.from_markup(
-        "[title]Curriculum progress[/title]   (one subject only: glossary terminal | agents | startup)"))
+        "[title]Curriculum progress[/title]   (one subject only: glossary agents | startup | terminal)"))
     parts.append(subject_bars(p))
     parts.append(Text.from_markup(
         f"Vocabulary: {counts['mastered']}/{counts['terms']} terms mastered, {counts['practiced']} practiced, "
@@ -257,7 +258,7 @@ def glossary(s, only: str = ""):
             grid.add_row(*(cells[i:i + 3] + [""] * 3)[:3])
         parts.append(Panel(grid, title=f"{tag(subject)} · Stage {tier}: {title}  ({mastered}/{len(terms)})",
                            title_align="left", border_style=SUBJECTS[subject].style))
-    if only not in ("", "terminal"):
+    if only != "terminal":
         return Group(*parts)
     grid = Table.grid(padding=(0, 3))
     for _ in range(4):

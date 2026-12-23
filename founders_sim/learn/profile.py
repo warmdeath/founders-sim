@@ -13,7 +13,7 @@ from pathlib import Path
 
 from .terms import TERMS, ORDER
 from .bash_lessons import LESSONS
-from .subjects import SUBJECTS, of_term
+from .subjects import PILLARS, SUBJECTS, of_term
 
 
 def data_dir() -> Path:
@@ -33,7 +33,8 @@ class Profile:
     next_focus: list[str] = field(default_factory=list)
     course: list[str] = field(default_factory=list)       # real-life missions done (see roadmap.py)
     product: dict = field(default_factory=dict)           # what they build in the course (see product.py)
-    machine: str = ""                                     # "windows", "mac" or "linux", from mission 1.1
+    machine: str = ""                                     # "windows", "mac" or "linux", from mission t1.1
+    course_v: int = 2                                     # 2 = two pillars; before that, mission t2.5 was called 2.5
 
     # ------------------------------------------------------------ terms
     def _term(self, term: str) -> dict:
@@ -84,7 +85,7 @@ class Profile:
                 "bash_practiced": bash.count("practiced"), "subjects": self.by_subject()}
 
     def by_subject(self) -> dict[str, dict]:
-        """Progress in each of the three subjects: {"agents": {"mastered": 4, "total": 41}, ...}"""
+        """Progress in each subject: {"agents": {"mastered": 4, "total": 41}, ...}"""
         out = {}
         for subject in SUBJECTS:
             if subject == "terminal":
@@ -95,9 +96,9 @@ class Profile:
         return out
 
     def weakest_subject(self) -> str:
-        """The subject with the smallest mastered share - what to practise next."""
+        """The pillar with the smallest mastered share - what to practise next. Never the library."""
         progress = self.by_subject()
-        return min(progress, key=lambda x: progress[x]["mastered"] / progress[x]["total"])
+        return min(PILLARS, key=lambda x: progress[x]["mastered"] / progress[x]["total"])
 
     def did(self, mechanic: str) -> None:
         self.mechanics[mechanic] = self.mechanics.get(mechanic, 0) + 1
@@ -113,6 +114,8 @@ class Profile:
             return cls()
         try:
             data = json.loads(path.read_text())
+            if "course_v" not in data:                    # the old stages 1-3 are now shelves t1-t3 of the library
+                data["course"] = ["t" + x if x[:1].isdigit() else x for x in data.get("course", [])]
             return cls(**{k: v for k, v in data.items() if k in cls.__dataclass_fields__})
         except (ValueError, TypeError):
             return cls()

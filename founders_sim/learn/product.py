@@ -1,6 +1,6 @@
 """What the learner is building in the course: their own product, or the worked example.
 
-The course asks once, just before the first mission that needs it (2.5), and keeps the
+The course asks once, just before the first mission that needs it (1.2), and keeps the
 three answers in the profile. Missions that hand out files then hand out files about
 THAT product. The exam planner is the example: it shows what a finished spec looks
 like, and whoever has no idea yet can practise with it and switch later.
@@ -30,8 +30,8 @@ def chosen(profile) -> str:
     """"own", "example", or "" when the course has not asked yet."""
     if profile.product.get("name"):
         return "own"
-    # Before the course asked, everybody got the planner in mission 2.5: whoever did it keeps it.
-    return "example" if profile.product.get("example") or "2.5" in profile.course else ""
+    # Before the course asked, everybody got the planner in mission t2.5 (then 2.5): whoever did it keeps it.
+    return "example" if profile.product.get("example") or "t2.5" in profile.course else ""
 
 
 def current(profile) -> dict:

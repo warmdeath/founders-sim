@@ -10,7 +10,7 @@
 const ui = {
   state: null, tab: "company", sub: "overview", feature: null, specText: "", specFor: "", specDirty: false,
   specCheck: "", runFile: {}, termHistory: [], termIndex: 0, glossary: null, nbKey: null, nbText: "",
-  question: null, focus: 0, busy: false, learnSub: "path", lab: null, media: null,
+  question: null, focus: 0, busy: false, learnSub: "course", lab: null, media: null,
 };
 
 /* ------------------------------------------------------------------ helpers */
@@ -36,8 +36,8 @@ function btn(label, cmd, opts = {}) {
 }
 const fileBtn = (label, path, cls = "ghost small") => `<button class="${cls}" data-file="${esc(path)}">${label}</button>`;
 const pill = (text, kind = "") => `<span class="pill ${kind}">${esc(text)}</span>`;
-/* the three subjects: the label always carries the word, never only the colour (see learn/subjects.py) */
-const SUBJECT_LABEL = { terminal: "TERMINAL", agents: "AGENTS", startup: "STARTUP" };
+/* the two pillars and the library: the label always carries the word, never only the colour (see learn/subjects.py) */
+const SUBJECT_LABEL = { agents: "AGENTS", startup: "STARTUP", terminal: "TERMINAL" };
 const subjectTag = (k) => k ? `<span class="subject s-${k}">${SUBJECT_LABEL[k]}</span>` : "";
 /* "real bash" or "game command" for the line that was just run */
 function commandKind(line) {
@@ -151,12 +151,8 @@ function renderGuide(s) {
   const m = s.guide.mission, tip = s.guide.tips[0];
   let html = "";
   if (m) {
-    // the first missions teach the shell, so offer to type the command in the terminal
-    const first = m.how.split("→")[0].split("   ")[0].trim();
-    const shellish = /^(pwd|ls|cat|cd|grep|mv|next|metrics|notebook|price|interview|idea|spec|agent|review|merge|deck|pitch|launch|ads|content|growth)\b/.test(first) && !first.includes("<");
-    const tryBtn = shellish ? `<button class="small" data-try="${esc(first)}">Type <code>${esc(first)}</code> in the terminal</button>` : "";
     html = `<div class="guide"><div class="icon">🎯</div><div>${subjectTag(m.subject)} <b>Mission ${m.n}/${m.of}: ${esc(m.title)}</b><div>${esc(m.why)}</div>
-      <div class="how">Try: ${esc(m.how)}</div>${tryBtn ? `<div style="margin-top:6px">${tryBtn}</div>` : ""}</div></div>`;
+      <div class="where"><b>Where:</b> ${esc(m.click)}</div></div></div>`;
   } else if (tip) {
     html = `<div class="guide"><div class="icon">🧭</div><div>${subjectTag(tip.subject)} <b>Tutor</b><div>${esc(tip.text)}</div></div></div>`;
   }
@@ -209,9 +205,9 @@ function viewOverview(s) {
       <div><div class="spread"><b>3. Acquisition</b><span class="small">at least ${money(k.exit_target)} reaching you after the waterfall</span></div>${s.offer ? `<span class="small">${esc(s.offer.buyer)} offers ${money(s.offer.price)} (${s.offer.kind}, ${s.offer.status})</span>` : '<span class="small muted">no offer yet</span>'}</div>
     </div></div>`;
   const charts = `<div class="grid g3">${lineChart(s.history, "mrr", "MRR", money)}${lineChart(s.history, "cash", "Cash", money)}${lineChart(s.history, "customers", "Customers", (v) => Math.round(v))}</div>`;
-  const growth = `<div class="card"><div class="card-head"><h2>Growth diagnosis</h2>${btn("Show in terminal", "growth", { cls: "ghost small" })}</div><pre class="plain">${esc(s.growth.join("\n"))}</pre></div>`;
+  const growth = `<div class="card"><div class="card-head"><h2>Growth diagnosis</h2></div><pre class="plain">${esc(s.growth.join("\n"))}</pre></div>`;
   const rows = s.metrics_rows.map(([n, v, w]) => `<tr><td>${esc(n)}</td><td class="num">${esc(v)}</td><td class="muted small">${esc(w)}</td></tr>`).join("");
-  const table = `<div class="card"><div class="card-head"><h2>All metrics</h2><span class="muted small">every number has a notebook entry - see Learn</span></div><table><tbody>${rows}</tbody></table></div>`;
+  const table = `<div class="card"><div class="card-head"><h2>All metrics</h2>${btn("Explain my numbers", "metrics", { cls: "small" })}</div><table><tbody>${rows}</tbody></table></div>`;
   const here = s.map.phases[s.map.here];
   const mapLine = `<div class="card spread"><div><span class="muted small">Founder's map - you are in</span> <b>${esc(here.title)}</b><div class="small">${esc(here.goal)}</div></div><button class="small" data-gomap>See the real-world journey</button></div>`;
   return `<div class="stack">${mapLine}${kpis}<div class="grid g2">${goals}${growth}</div>${charts}${table}</div>`;
@@ -302,7 +298,7 @@ function viewInbox(s) {
     return `<div class="list-item"><div class="spread"><div>${e.open ? "● " : ""}<b>${esc(e.subject)}</b><div class="small muted">${esc(e.sender)} · week ${e.week}</div></div>
       <div class="row">${e.exists ? fileBtn("Read", e.path) : pill("archived")} ${action}</div></div></div>`;
   }).join("");
-  return `<div class="card"><div class="card-head"><h2>Inbox</h2><span class="small muted">files in ~/company/inbox - try <code>ls inbox | wc -l</code> in the terminal</span></div>${items || '<p class="empty">Empty.</p>'}</div>`;
+  return `<div class="card"><div class="card-head"><h2>Inbox</h2><span class="small muted"></span></div>${items || '<p class="empty">Empty.</p>'}</div>`;
 }
 
 /* ------------------------------------------------------------------ AGENTS */
@@ -413,7 +409,7 @@ const SHELF = {
   practice: "Current practice - the problem is permanent, the tools change",
   rules: "Law & numbers - dated; re-check the official source before acting",
 };
-const LEARN_SUBS = [["path", "Map & notebook"], ["course", "🧗 Course"], ["labs", "🎛 Concept lab"], ["videos", "▶ Videos"]];
+const LEARN_SUBS = [["course", "🧗 Course"], ["current", "What's current"], ["path", "Map & notebook"], ["labs", "🎛 Concept lab"], ["videos", "▶ Videos"], ["library", "Library"]];
 async function renderLearn(s) {
   if (!ui.media) ui.media = await api("/api/media");
   if (activeLab && ui.learnSub === "labs" && activeLab.meta.id === ui.lab && $("#learn-body")) return;   // don't restart a lab being played
@@ -421,7 +417,8 @@ async function renderLearn(s) {
   if (ui.learnSub === "path") return renderLearnPath(s, subs);
   $("#view-learn").innerHTML = `<div class="subtabs">${subs}</div><div id="learn-body"></div>`;
   const body = $("#learn-body");
-  if (ui.learnSub === "course") { closeLab(); body.innerHTML = renderCourse(s); }
+  const page = { course: renderCourse, current: renderCurrent, library: renderLibrary }[ui.learnSub];
+  if (page) { closeLab(); body.innerHTML = page(s); }
   else if (ui.learnSub === "videos") renderVideos(body, ui.media, s);
   else if (ui.lab) renderLab(body, ui.media, ui.lab, s);
   else renderLabGallery(body, ui.media);
@@ -450,12 +447,9 @@ async function renderLearnPath(s, subs) {
   if (!ui.glossary) ui.glossary = await api("/api/glossary");
   const gl = ui.glossary, p = s.profile;
   const tips = s.guide.tips.map((t) => `<li>${subjectTag(t.subject)} ${esc(t.text)}</li>`).join("");
-  const nl = s.guide.next_lesson;
   const tutor = `<div class="card"><h2>Tutor</h2>${s.guide.mission ? `<p>${subjectTag(s.guide.mission.subject)} <b>Mission ${s.guide.mission.n}: ${esc(s.guide.mission.title)}</b><br>${esc(s.guide.mission.why)}</p><p><code>${esc(s.guide.mission.how)}</code></p>` : ""}
-    ${tips ? `<ul>${tips}</ul>` : ""}${nl ? `<p>${subjectTag("terminal")} <b>Next shell skill:</b> ${esc(nl.title)}<br><button class="small" data-try="${esc(nl.try)}">Try <code>${esc(nl.try)}</code> in the terminal</button></p>` : ""}</div>`;
-  const chal = s.challenges.map((c) => `<div class="list-item">${subjectTag(c.subject)} <b>${c.id} · ${esc(c.title)}</b> ${c.state === "done" ? pill("solved", "good") : ""}<div class="small">${esc(c.text)}</div>
-      ${c.state === "open" ? `<div class="row" style="margin-top:6px">${c.needs_value ? `<input id="in-${c.id}" placeholder="your answer"> <button class="small" data-cmdtpl="answer ${c.id} {in-${c.id}}">Answer</button>` : btn("Check my work", `answer ${c.id}`, { cls: "small" })}
-      <button class="ghost small" data-tab="terminal">Open terminal</button></div>` : ""}</div>`).join("");
+    ${tips ? `<ul>${tips}</ul>` : ""}</div>`;
+  const chal = s.challenges.map(challengeCard).join("");
   const practice = `<div class="card"><div class="card-head"><h2>Practice</h2>${btn("Quiz with your advisor (1h)", "quiz", { cls: "small" })}</div>
     <p class="small muted">Three questions on terms you haven't mastered yet. A term counts as mastered after two right answers.</p>
     <h3>Challenges</h3>${chal || '<p class="empty small">Your mentor sends one every few weeks.</p>'}</div>`;
@@ -465,52 +459,108 @@ async function renderLearnPath(s, subs) {
     return mine.length ? `<div class="nbgroup">${subjectTag(k)} <span class="small muted">${mine.length}</span><div class="chips">${mine.map(nbChip).join("")}</div></div>` : "";
   }).join("");
   const reader = ui.nbKey ? `<pre class="plain" id="nb-reader" style="margin-top:10px">${linkify(ui.nbText)}</pre>` : "";
-  const nbCard = `<div class="card"><div class="card-head"><h2>Founder's Notebook</h2><span class="small muted">${s.notebook.length} entries this run · also files in ~/company/notebook</span></div>
+  const nbCard = `<div class="card"><div class="card-head"><h2>Founder's Notebook</h2><span class="small muted">${s.notebook.length} entries this run</span></div>
     ${notebook || '<span class="empty">Empty so far.</span>'}${reader}</div>`;
   const tiers = gl.tiers.map((t) => {
     const mastered = t.terms.filter((x) => x.status === "mastered").length;
     return `<div class="list-item"><div class="spread"><span>${subjectTag(t.subject)} <b>Stage ${t.tier}: ${esc(t.title)}</b></span><span class="small">${mastered}/${t.terms.length} mastered</span></div>${barHtml(mastered / t.terms.length, "good")}
       <div class="chips" style="margin-top:6px">${t.terms.map((x) => `<span class="chip ${x.status} ${x.met ? "met" : ""}" ${x.met ? `data-nb="${x.id}"` : ""} title="${SHELF[x.shelf]}">${esc(x.name)}${x.shelf === "rules" ? " §" : x.shelf === "practice" ? " ~" : ""}</span>`).join("")}</div></div>`;
   }).join("");
-  const lessons = gl.lessons.map((l) => `<span class="chip ${l.status} ${l.met ? "met" : ""}" ${l.met ? `data-nb="sh_${l.id}"` : ""} title="${esc(l.level_title)}">${esc(l.id)}</span>`).join("");
-  const bars = Object.entries(p.subjects).map(([k, x]) => `<div class="subjectbar s-${k}">${subjectTag(k)}<div class="bar"><i style="width:${(100 * x.mastered / x.total).toFixed(0)}%"></i></div><span class="small">${x.mastered}/${x.total}</span></div>
+  const bars = Object.entries(p.subjects).filter(([k]) => k !== "terminal").map(([k, x]) => `<div class="subjectbar s-${k}">${subjectTag(k)}<div class="bar"><i style="width:${(100 * x.mastered / x.total).toFixed(0)}%"></i></div><span class="small">${x.mastered}/${x.total}</span></div>
     <div class="small muted subjectabout">${esc(s.subjects[k].about)}</div>`).join("");
-  const map = `<div class="card"><div class="card-head"><h2>Your three subjects</h2><span class="small muted">mastered, over all runs</span></div>${bars}</div>
-    <div class="card"><div class="card-head"><h2>Curriculum</h2><span class="small">${p.mastered}/${p.terms} terms · ${p.bash_mastered}/${p.bash} shell skills mastered</span></div>
+  const map = `<div class="card"><div class="card-head"><h2>Your two pillars</h2><span class="small muted">mastered, over all runs</span></div>${bars}</div>
+    <div class="card"><div class="card-head"><h2>Curriculum</h2><span class="small">${p.mastered}/${p.terms} terms mastered</span></div>
     <p class="small"><span class="chip mastered">mastered</span> <span class="chip practiced">practiced</span> <span class="chip seen">seen</span> <span class="chip unseen">not met yet</span></p>
     <p class="small muted">Unmarked terms are principles: true in any year, learn them once. <b>~</b> current practice: the problem is permanent, tools change. <b>§</b> law &amp; numbers: dated - re-check before acting.</p>
-    ${tiers}<h3 style="margin-top:12px">${subjectTag("terminal")} Shell skills</h3><div class="chips">${lessons}</div></div>`;
+    ${tiers}</div>`;
   $("#view-learn").innerHTML = `<div class="subtabs">${subs}</div>${renderMap(s)}<div class="grid g2"><div class="stack">${tutor}${practice}${nbCard}</div><div class="stack">${map}</div></div>`;
 }
 
-/* The course: nine stages, half simulator, half the player's own computer */
+/* The course: two pillars practised on the learner's own product, plus the optional library */
+const tick = (ok) => `<span class="${ok ? "good" : "muted"}">${ok ? "✔" : "○"}</span>`;
+
+function missionStep(x) {
+  if (x.say) return `<li>Say to Claude: <button class="small ghost" data-copy="${esc(x.text)}">Copy</button><pre class="plain small say">${esc(x.text)}</pre></li>`;
+  const [cmd, note] = x.text.split(/\s+# /);
+  return `<li>${/^[a-z.]/.test(x.text) ? `<code>${esc(cmd)}</code> <span class="small muted">${esc(note || "")}</span>` : esc(x.text)}</li>`;
+}
+
+function missionCard(m, next) {
+  const body = m.asks_product
+    ? `<p class="small">This mission is about your product, so first:</p>${btn("What are you building?", "course product", { cls: "small" })}`
+    : `<ol class="coursesteps">${m.steps.map(missionStep).join("")}</ol>
+      ${m.files.map((f) => `<p class="small"><b>${esc(f.path)}</b> <button class="small ghost" data-copy="${esc(f.content)}">Copy</button></p><pre class="plain small">${esc(f.content)}</pre>`).join("")}
+      ${m.example ? `<details style="margin-top:8px"><summary class="small">A finished example: the exam planner</summary><pre class="plain small">${esc(m.example)}</pre></details>` : ""}
+      <p class="small"><b>Proof.</b> ${esc(m.ask)}</p>${m.done ? pill("done", "good") : btn("I did it: paste the proof", `course done ${m.id}`, { cls: "small" })}`;
+  return `<details class="list-item" ${m.id === next ? "open" : ""}><summary>${tick(m.done)} <b>${m.id} · ${esc(m.title)}</b></summary><p class="small">${esc(m.why)}</p>${body}</details>`;
+}
+
+/* a challenge or drill that is open: its task, a button per file, and the answer */
+function challengeCard(c) {
+  const files = (c.files || []).slice(0, 10).map((f) => c.needs_value ? fileBtn(esc(f.split("/").pop()), f, "small")
+    : btn(`Open ${esc(f.split("/").pop())}`, `nano ~/company/${f}`, { cls: "small" })).join(" ");
+  const reply = c.needs_value ? `<input id="in-${c.id}" placeholder="your answer"> <button class="small primary" data-cmdtpl="answer ${c.id} {in-${c.id}}">Answer</button>`
+    : btn("Check my work", `answer ${c.id}`, { cls: "small primary" });
+  return `<div class="list-item">${subjectTag(c.subject)} <b>${c.id} · ${esc(c.title)}</b> ${c.state === "done" ? pill("solved", "good") : ""}<div class="small">${esc(c.text)}</div>
+    ${c.state !== "open" ? "" : `${files && !c.terminal ? `<div class="row" style="margin-top:6px">${files}</div>` : ""}<div class="row" style="margin-top:6px">${reply}
+      ${c.terminal ? '<button class="ghost small" data-tab="terminal">Open terminal</button>' : ""}</div>`}</div>`;
+}
+
+/* one stage of the course, or one shelf of the library */
+function stageBody(s, st) {
+  const c = s.course, p = st.progress, shelf = st.pillar === "terminal";
+  const card = (title, count, body) => body ? `<div class="card"><div class="card-head"><h2>${title}</h2><span class="small">${count}</span></div>${body}</div>` : "";
+  const missions = st.missions.map((m) => missionCard(m, c.next)).join("");
+  const drills = st.drills.map((d) => {
+    const open = d.open && s.challenges.find((x) => x.id === d.id);
+    return `<div class="list-item"><div class="spread"><span>${tick(d.done)} <b>${d.id} · ${esc(d.title)}</b></span>${btn(d.open ? "Start over" : "Start", `course drill ${d.id}`, { cls: "small" })}</div></div>${open ? challengeCard(open) : ""}`;
+  }).join("");
+  const lessons = st.lessons.map((l) => `<div class="spread small courselesson"><span>${tick(["practiced", "mastered"].includes(l.status))} ${esc(l.title)}</span>
+      <button class="small ghost" data-try="${esc(l.try)}">Try</button></div>`).join("");
+  const ideas = st.ideas.map((x) => `<button class="chip small" data-nb="${esc(x.id)}">${tick(x.done)} ${esc(x.title)}</button>`).join(" ");
+  const src = st.sources.length ? `<details><summary class="small">Sources</summary><ul class="small">${st.sources.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a></li>`).join("")}</ul></details>` : "";
+  const line = (label, text) => text ? `<br><b>${label}:</b> ${esc(text)}` : "";
+  const about = `<h3>${shelf ? "Library" : "Stage"} ${st.n}: ${esc(st.title)}</h3><p><i>${esc(st.picture)}</i></p><p>${esc(st.goal)}</p>
+    <p class="small"><b>What lasts:</b> ${esc(st.lasts)}${line("Tools we use for it now", st.tools)}${line("In the game", st.game.replace(/`/g, ""))}${line("For your product", st.yours)}${line("In the example, the exam planner", st.example)}</p>${src}`;
+  if (st.state === "planned") return { about: about + '<p class="empty small">This stage is planned, not built yet.</p>', cards: "" };
+  const where = shelf ? "Type these in your real terminal, in a second window." : 'These happen in the Claude app: <a href="https://claude.ai/code" target="_blank" rel="noopener noreferrer">claude.ai/code</a>.';
+  const cards = `<div class="grid g2"><div class="stack">${card(shelf ? "In your own terminal" : "On your own product", `${p.missions}/${p.missions_total}`,
+      `<p class="small muted">${where} The game cannot see what you do there; you paste one line back, and it is not kept.</p>${missions}`)}</div>
+    <div class="stack">${card(shelf ? "Puzzles" : "Drills: small disasters, safe to fail", `${p.drills}/${p.drills_total}`, drills)}
+      ${card("Ideas from the game", `${p.ideas}/${p.ideas_total}`, ideas && `<div class="row">${ideas}</div>`)}
+      ${card(shelf ? "Lessons" : "The few commands worth knowing", `${p.lessons}/${p.lessons_total}`, lessons)}</div></div>`;
+  return { about, cards };
+}
+
 function renderCourse(s) {
   const c = s.course;
   if (ui.stage === undefined) ui.stage = Math.max(0, c.stages.findIndex((x) => x.missions.some((m) => m.id === c.next)));
-  const st = c.stages[ui.stage], p = st.progress;
-  const steps = c.stages.map((x, i) => `<button class="mapstep ${i === ui.stage ? "open" : ""} ${x.state === "ready" ? "here" : ""}" data-stage="${i}">
-      <span class="n">${x.n}</span><span>${esc(x.title)}${x.state === "ready" ? "" : `<br><span class="small muted">${x.state === "planned" ? "planned" : "simulator only"}</span>`}</span></button>`).join("");
-  const mark = (ok) => `<span class="${ok ? "good" : "muted"}">${ok ? "✔" : "○"}</span>`;
-  const missions = st.missions.map((m) => `<details class="list-item" ${m.id === c.next ? "open" : ""}><summary>${mark(m.done)} <b>${m.id} · ${esc(m.title)}</b></summary>
-      <p class="small">${esc(m.why)}</p>${m.asks_product ? `<p class="small">This mission is about your product, so first:</p>${btn("What are you building?", "course product", { cls: "small" })}</details>` : `<ol class="coursesteps">${m.steps.map((x) => `<li>${/^[a-z.]/.test(x) ? `<code>${esc(x.split(/\s+# /)[0])}</code> <span class="small muted">${esc(x.split(/\s+# /)[1] || "")}</span>` : esc(x)}</li>`).join("")}</ol>${m.files.map((f) => `<p class="small"><b>${esc(f.path)}</b> <button class="small ghost" data-copy="${esc(f.content)}">Copy</button></p><pre class="plain small">${esc(f.content)}</pre>`).join("")}${m.example ? `<details style="margin-top:8px"><summary class="small">A finished example: the exam planner</summary><pre class="plain small">${esc(m.example)}</pre></details>` : ""}
-      <p class="small"><b>Proof.</b> ${esc(m.ask)}</p>${m.done ? pill("done", "good") : btn("I did it: paste the proof", `course done ${m.id}`, { cls: "small" })}</details>`}`).join("");
-  const drills = st.drills.map((d) => `<div class="list-item"><div class="spread"><span>${mark(d.done)} <b>${d.id} · ${esc(d.title)}</b></span>${btn(d.open ? "Start over" : "Start", `course drill ${d.id}`, { cls: "small" })}</div></div>`).join("");
-  const lessons = st.lessons.map((l) => `<div class="spread small courselesson"><span>${mark(["practiced", "mastered"].includes(l.status))} ${esc(l.title)}</span>
-      <button class="small ghost" data-try="${esc(l.try)}">Try</button></div>`).join("");
-  const src = st.sources.length ? `<details><summary class="small">Sources</summary><ul class="small">${st.sources.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a></li>`).join("")}</ul></details>` : "";
-  const ideas = st.ideas.map((x) => `<button class="chip small" data-nb="${esc(x.id)}">${mark(x.done)} ${esc(x.title)}</button>`).join(" ");
-  const soon = '<p class="empty small">Planned, not built yet.</p>';
+  const step = (x) => { const i = c.stages.indexOf(x); return `<button class="mapstep ${i === ui.stage ? "open" : ""} ${x.state === "ready" ? "here" : ""}" data-stage="${i}">
+      <span class="n">${x.n}</span><span>${esc(x.title)}${x.state === "ready" ? "" : '<br><span class="small muted">planned</span>'}</span></button>`; };
+  const known = s.profile.subjects.startup;
+  const pillars = Object.entries(c.pillars).map(([k, title]) => `<div class="pillar"><div class="small">${subjectTag(k)} <b>${esc(title)}</b>${k === "startup"
+      ? ` <span class="muted">learned by playing: ${known.mastered}/${known.total} words mastered</span>` : ""}</div>
+      <div class="mapsteps coursemap">${c.stages.filter((x) => x.pillar === k).map(step).join("")}</div></div>`).join("");
   const building = c.product.kind
     ? `<p class="small">You are building <b>${esc(c.product.name)}</b>${c.product.kind === "example" ? " (the course's example)" : ""}, for ${esc(c.product.who)}. ${btn("Change", "course product change", { cls: "small ghost" })}</p>` : "";
-  return `<div class="card founder-map"><div class="card-head"><h2>The course</h2><span class="small muted">half here, half on your own laptop · terminal: <code>course</code></span></div>
-    ${building}<div class="mapsteps coursemap">${steps}</div>
-    <h3>Stage ${st.n}: ${esc(st.title)}</h3><p><i>${esc(st.picture)}</i></p><p>${esc(st.goal)}</p>
-    <p class="small"><b>What lasts:</b> ${esc(st.lasts)}<br><b>Tools we use for it now:</b> ${esc(st.tools)}${st.game ? `<br><b>In the game:</b> ${esc(st.game)}` : ""}${st.yours ? `<br><b>For your product:</b> ${esc(st.yours)}` : ""}${st.example ? `<br><b>In the example, the exam planner:</b> ${esc(st.example)}` : ""}</p>${src}</div>
-    <div class="grid g2"><div class="stack"><div class="card"><div class="card-head"><h2>On your own laptop</h2><span class="small">${p.missions}/${p.missions_total}</span></div>
-      ${missions ? `<p class="small muted">Type these in your real terminal. The game cannot see your computer; you paste one line back, and it is not kept.</p>${missions}` : soon}</div></div>
-    <div class="stack"><div class="card"><div class="card-head"><h2>Drills in the simulator</h2><span class="small">${p.drills}/${p.drills_total}</span></div>${drills || soon}</div>
-      <div class="card"><div class="card-head"><h2>Lessons in the simulator</h2><span class="small">${p.lessons}/${p.lessons_total}</span></div>${lessons || soon}</div>
-      ${ideas ? `<div class="card"><div class="card-head"><h2>Ideas from the game</h2><span class="small">${p.ideas}/${p.ideas_total}</span></div><div class="row">${ideas}</div></div>` : ""}</div></div>`;
+  const body = stageBody(s, c.stages[ui.stage]);
+  return `<div class="card founder-map"><div class="card-head"><h2>The course</h2><span class="small muted">two pillars, one real product</span></div>
+    ${building}${pillars}${body.about}</div>${body.cards}`;
+}
+
+function renderLibrary(s) {
+  const shelves = s.course.library, i = ui.shelf || 0, body = stageBody(s, shelves[i]);
+  const steps = shelves.map((x, k) => `<button class="mapstep ${k === i ? "open" : ""}" data-shelf="${k}"><span class="n">${x.n}</span><span>${esc(x.title)}</span></button>`).join("");
+  return `<div class="card founder-map"><div class="card-head"><h2>${subjectTag("terminal")} The library</h2><span class="small muted">optional</span></div>
+    <p class="small">Nothing here is required. Take a book from it on the day you need it.</p><div class="mapsteps coursemap">${steps}</div>${body.about}</div>${body.cards}`;
+}
+
+function renderCurrent(s) {
+  const c = s.course.current;
+  const rows = c.rows.map((r) => `<div class="card"><h2>${esc(r.title)}</h2><p><b>Lasts:</b> ${esc(r.lasts)}</p><p><b>Now:</b> ${esc(r.now)}</p>
+    <ul class="small">${r.sources.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a></li>`).join("")}</ul></div>`).join("");
+  return `<div class="card founder-map"><div class="card-head"><h2>What's current</h2></div><p>Learn the first line of each card once. The second line changes every few months.</p>
+    <p class="small ${c.stale ? "warn" : "muted"}">${esc(c.note)}</p></div><div class="grid g2">${rows}</div>`;
 }
 
 /* The Founder's map: the real-world journey, with "you are here" from the game state */
@@ -528,7 +578,7 @@ function renderMap(s) {
     <div class="mapsteps">${steps}</div>
     <div class="mapbody"><div><h3>${esc(p.title)} ${ui.mapOpen === mp.here ? pill("you are here", "accent") : ""}</h3><p>${esc(p.goal)}</p>
       <h4>What the work really is</h4>${list(p.work)}<h4>Time and numbers</h4><p>${esc(p.time)}</p><h4>Italy &amp; EU</h4>${list(p.italy)}</div>
-      <div><h4>Where the three skills meet</h4>${cross}<h4>You're done when</h4><p>${esc(p.done_when)}</p><h4>The classic mistake</h4><p class="warn">${esc(p.trap)}</p>
+      <div><h4>Where the two pillars meet</h4>${cross}<h4>You're done when</h4><p>${esc(p.done_when)}</p><h4>The classic mistake</h4><p class="warn">${esc(p.trap)}</p>
       <h4>Practise it in the game</h4><p>${p.game.map((c) => `<code>${esc(c)}</code>`).join(" ")}</p><h4>Notebook</h4><div class="chips">${terms}</div>${src}</div></div></div>`;
 }
 
@@ -645,7 +695,7 @@ async function showStart() {
     ${info.first_run ? '<p>Your first run is a guided tutorial with <b>Focusly</b>, a study app for students.</p>' : `<p class="small muted">Recommended: the company that practises what you haven't done yet.</p>${scen}`}
     ${info.save ? '<p class="small warn">Starting a new run replaces the saved one.</p>' : ""}
     <button class="${info.save ? "" : "primary"}" data-start="new">Start new run</button></div>
-    <p class="small muted" style="margin-top:12px">Progress across runs: ${p.mastered}/${p.terms} terms and ${p.bash_mastered}/${p.bash} shell skills mastered · ${info.runs} run(s) completed.</p>`;
+    <p class="small muted" style="margin-top:12px">Progress across runs: ${p.mastered}/${p.terms} terms mastered · ${info.runs} run(s) completed.</p>`;
 }
 
 function showGame() {
@@ -668,7 +718,7 @@ async function start(mode) {
   $("#term-log").innerHTML = "";
   // nothing of the previous company may stay on screen
   Object.assign(ui, { glossary: null, feature: null, specText: "", specFor: "", specDirty: false, specCheck: "", runFile: {},
-    nbKey: null, nbText: "", mapOpen: undefined, stage: undefined });
+    nbKey: null, nbText: "", mapOpen: undefined, stage: undefined, shelf: 0 });
   handleResult(res, mode === "new" ? "(new run)" : "(continue)", false);
 }
 
@@ -713,6 +763,7 @@ document.addEventListener("click", async (e) => {
   }
   if (d.lab !== undefined) return openLab(d.lab);
   if (d.stage !== undefined) { ui.stage = Number(d.stage); return renderLearn(ui.state); }
+  if (d.shelf !== undefined) { ui.shelf = Number(d.shelf); return renderLearn(ui.state); }
   if (d.map !== undefined) { ui.mapOpen = Number(d.map); return renderLearn(ui.state); }
   if ("gomap" in d) { ui.learnSub = "path"; ui.mapOpen = ui.state.map.here; switchTab("learn"); window.scrollTo(0, 0); return; }
   if (d.try) { switchTab("terminal"); $("#term-input").value = d.try; return; }

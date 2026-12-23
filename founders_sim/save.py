@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 
 from .vfs import VFS
+from .learn.missions import renumber
 from .learn.profile import Profile, data_dir
 from .game.state import save_game_dict, load_game_dict
 from .game.session import Session
@@ -34,6 +35,7 @@ def load(io: IO, profile: Profile) -> tuple[Session, dict] | None:
     try:
         data = json.loads(save_path().read_text())
         session = Session(load_game_dict(data["game"]), VFS.from_dict(data["fs"]), io, profile)
+        renumber(session)
         return session, data.get("shell", {})
     except (OSError, ValueError, KeyError, TypeError):
         return None
